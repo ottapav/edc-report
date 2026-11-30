@@ -127,7 +127,7 @@ the billing by contribution (draft, Czech): <https://edc-report.uceeb.cvut.cz/cl
   each has its own feed-in price.
 * **Compute:** one button computes the exact Shapley values over the whole report in the
   background, with a progress bar.
-* **Its own tab:** the *Sharing*, *Billing* and *Sharing × selling on spot* tabs sit side by
+* **Its own tab:** the *Sharing*, *Billing* and *Sharing vs. selling on spot* tabs sit side by
   side. The *Billing* tab shows only the billing, over the full width: its card (prices,
   button, progress; how long it took and how is the hint of the "✓ … s"), and once computed:
   * four **tiles**: the benefit (of the best possible, and what the EDC sharing missed), the
@@ -145,7 +145,7 @@ the billing by contribution (draft, Czech): <https://edc-report.uceeb.cvut.cz/cl
     in 15-min steps.
   The columns of the EDC report and the exact method belong to the *Sharing* tab.
 
-**Sharing × selling on spot** (third tab; all report):
+**Sharing vs. selling on spot** (third tab; all report):
 
 * The question is who gets what. With sharing, the members pay the producers as the
   **billing by contribution** says (the Shapley value): a producer gets its shared

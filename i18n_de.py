@@ -319,7 +319,7 @@ STRINGS: dict[str, str] = {
     # --- spot market instead of sharing ---
     "tab_sharing": "Teilen",
     "tab_bill": "Abrechnung",
-    "tab_spot": "Teilen × Verkauf am Spot",
+    "tab_spot": "Teilen vs. Verkauf am Spot",
     "spot_t_prod_sharing": "Erzeuger mit Teilen",
     "spot_t_prod_spot": "Erzeuger am Spot",
     "spot_t_prod_unit": "{unit} für den geteilten (nach Beitrag)",
