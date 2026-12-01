@@ -104,7 +104,7 @@
 </aside>
 
 <h2>Klíče rozhodují o kilowatthodinách, vyúčtování o penězích</h2>
-<p>Vraťme se k příkladu z minulého článku. Výrobna v jedné čtvrthodině dodá 12 kWh. Dana má klíč 50 % a potřebuje 4 kWh, Emil má klíč 30 % a potřebuje 5 kWh, Filip má klíč 20 % a potřebuje 6 kWh. Přesná statická metoda, která dělí výrobu do poslední kilowatthodiny [1], dá Daně 4 kWh, Emilovi 4,8 kWh a Filipovi 3,2 kWh. Rozdělí se všech 12 kWh a skupina ušetří 36 Kč.</p>
+<p>Vraťme se k příkladu z minulého článku [1]. Výrobna v jedné čtvrthodině dodá 12 kWh. Dana má klíč 50 % a potřebuje 4 kWh, Emil má klíč 30 % a potřebuje 5 kWh, Filip má klíč 20 % a potřebuje 6 kWh. Přesná statická metoda, která dělí výrobu do poslední kilowatthodiny [1], dá Daně 4 kWh, Emilovi 4,8 kWh a Filipovi 3,2 kWh. Rozdělí se všech 12 kWh a skupina ušetří 36 Kč.</p>
 <p>Shapleyho hodnota tuto úsporu rozdělí takto: výrobce 20,25 Kč, Dana 3,75 Kč, Emil 5,25 Kč a Filip 6,75 Kč. Výroby je méně, než členové potřebují, a výrobce proto dostane víc než polovinu, 56 %. Filip má největší spotřebu a dokáže využít nejvíc výroby, a tak z členů dostane nejvíc.</p>
 <p>Do vyúčtování se podíl promítne jednoduše. Člen ušetřil u prodejce cenu za nasdílené kilowatthodiny. Výrobci z toho zaplatí vše kromě svého podílu na úspoře:</p>
 <div class="formula">platba výrobci = cena od prodejce × nasdíleno − podíl na úspoře</div>
@@ -220,7 +220,7 @@ print(shapley(["výrobce", "Dana", "Emil"], v))  # výrobce 10.5, Dana 3.0, Emil
 <section class="sources">
 <h2>Zdroje</h2>
 <ol>
-<li>P. Otta: Sdílení elektřiny do poslední kilowatthodiny. TZB-info, 2026, <mark class="todo">[DOPLNIT datum a odkaz po vydání]</mark>.</li>
+<li>P. Otta: Sdílení elektřiny do poslední kilowatthodiny. Výzkumníci z UCEEB ČVUT představují nový výpočet. TZB-info, 24. 11. 2026, <a href="https://m.tzb-info.cz/30694-sdileni-elektriny-do-posledni-kilowatthodiny-vyzkumnici-z-uceeb-cvut-predstavuji-novy-vypocet">tzb-info.cz</a>.</li>
 <li>L. S. Shapley: A value for n-person games. In: H. W. Kuhn, A. W. Tucker (eds.): Contributions to the Theory of Games II. Annals of Mathematics Studies 28, Princeton University Press, 1953, s. 307–317.</li>
 <li>The Prize in Economic Sciences 2012. Tisková zpráva Královské švédské akademie věd, <a href="https://www.nobelprize.org/prizes/economic-sciences/2012/press-release/">nobelprize.org</a>.</li>
 <li>S. C. Littlechild, G. Owen: A simple expression for the Shapley value in a special case. Management Science 20(3), 1973, s. 370–372.</li>
