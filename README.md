@@ -131,9 +131,11 @@ the billing by contribution (draft, Czech): <https://edc-report.uceeb.cvut.cz/cl
   its production cost, so enter it (*Cost* column of the producers' grid, or the base
   *Production cost* of the billing card; empty = no ceiling, a producer with a licence).
   Then, for the whole period, the income is cut to **cost × shared kWh**, and the excess
-  goes back to the members: **all members' shares are multiplied by one factor**
-  (so their ratio, the fair division among them, stays), their payments fall by the excess
-  and the shares still add up to the realized benefit. The *Ceiling* table under the
+  goes back to the members **in proportion to their shares** (a member with no share gets
+  nothing), but **no share goes above what the member saved at its supplier**: the ceiling
+  never lowers a payment below 0, and the payments that were already negative stay as they
+  were (water-filling; the rare rest that does not fit is spread over all shares). The
+  payments fall by the excess and the shares still add up to the realized benefit. The *Ceiling* table under the
   settlement (and the *Billing* sheet of the export) shows every step: the income by
   contribution, the cost, the ceiling, what was returned and the income after it; the
   factor is in the note below it. A cost below the feed-in price is allowed (a note says

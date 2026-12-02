@@ -243,7 +243,8 @@ STRINGS: dict[str, str] = {
     "cap_col_ceiling": "Grenze [CZK]",
     "cap_col_returned": "An Mitglieder zurück [CZK]",
     "cap_col_after": "Einkommen nach der Grenze [CZK]",
-    "cap_applied": "Ein Erzeuger ohne Lizenz darf höchstens so viel bekommen, wie ihn die Erzeugung gekostet hat: Kosten × geteilte kWh = die Grenze. Das Einkommen nach Beitrag liegt um {returned} CZK über der Grenze. Das geht an die Mitglieder zurück: Die Anteile aller Mitglieder am Nutzen werden mit derselben Zahl, {factor}, multipliziert, sie teilen ihn also weiter nach Beitrag, und die Mitglieder zahlen dem Erzeuger {returned} CZK weniger. Die Grenze gilt für den ganzen Zeitraum auf einmal.",
+    "cap_applied": "Ein Erzeuger ohne Lizenz darf höchstens so viel bekommen, wie ihn die Erzeugung gekostet hat: Kosten × geteilte kWh = die Grenze. Das Einkommen nach Beitrag liegt um {returned} CZK über der Grenze. Das geht an die Mitglieder zurück: Ihre Anteile am Nutzen wachsen im Verhältnis zu ihrer Größe (im Schnitt ×{factor}), jedoch höchstens bis zu dem, was das Mitglied beim Lieferanten gespart hat. Die Grenze senkt also keine Zahlung unter 0, und ein Mitglied ohne Anteil bekommt nichts. Die Mitglieder zahlen dem Erzeuger {returned} CZK weniger. Die Grenze gilt für den ganzen Zeitraum auf einmal.",
+    "cap_overflow": "{over} CZK des Überschusses passten nicht unter die Einsparungen der Mitglieder und wurden anteilig auf alle Anteile verteilt; manche Zahlungen sind daher niedriger, als sie sonst wären.",
     "cap_inactive": "Das Einkommen des Erzeugers nach Beitrag liegt unter der Grenze (Kosten × geteilte kWh), daher ändert sich nichts.",
     "cap_below_feed_in": "Die eingegebenen Kosten liegen unter dem Einspeisepreis. Durch das Teilen verliert der Erzeuger einen Teil dessen, was der Verkauf ins Netz brächte; die Grenze gilt trotzdem.",
     "bill_hint": "Zahlung = Preis × geteilt − Anteil am Nutzen. Der Erzeuger erhält die Summe der "

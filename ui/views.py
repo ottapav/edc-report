@@ -310,9 +310,14 @@ def bill_cap(bill: Billing, data: SharingData, names: dict, lang: str) -> list:
            table(head, rows, [])]
     returned = float(bill.returned.sum())
     if bill.capped:
+        base = float(bill.share.sum()) - returned
+        factor = float(bill.share.sum()) / base if base > 0 else 1.0
         out.append(hint(t("cap_applied", lang).format(
-            returned=kc(returned), factor=fmt_num(bill.member_factor, lang, 3),
-            n=len(have)), "hint cap-note"))
+            returned=kc(returned), factor=fmt_num(factor, lang, 3), n=len(have)),
+            "hint cap-note"))
+        if bill.overflow > 0.005:
+            out.append(hint(t("cap_overflow", lang).format(over=kc(bill.overflow)),
+                            "hint neg-note"))
     else:
         out.append(hint(t("cap_inactive", lang), "hint cap-note"))
     low = [i for i in have if bill.costs[i] < bill.feed_ins[i] - 1e-9]

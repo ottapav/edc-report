@@ -491,7 +491,7 @@ def test_no_cost_changes_nothing():
     a, b = B.settle(res, shared), B.settle(res, shared, costs=[float("nan")])
     assert not a.capped and not b.capped
     assert list(a.payment) == list(b.payment) and list(a.share) == list(b.share)
-    assert a.member_factor == 1.0 and list(a.returned) == [0.0]
+    assert list(a.member_factor) == [1.0] * 3 and list(a.returned) == [0.0]
     # a cost above the income per kWh is no ceiling either (here 2.69 Kč/kWh)
     c = B.settle(res, shared, costs=[3.0])
     assert not c.capped and list(c.payment) == list(a.payment)
@@ -509,7 +509,8 @@ def test_ceiling_caps_the_income_and_returns_the_rest_to_the_members():
     assert bill.returned[0] == pytest.approx(32.25 - 30.0)
     # the members' shares grow by one factor, so their ratio stays (3.75 : 5.25 : 6.75)
     f = (base.share.sum() + bill.returned[0]) / base.share.sum()
-    assert bill.member_factor == pytest.approx(f)
+    assert list(bill.member_factor) == pytest.approx([f] * 3)     # all have room: one factor
+    assert bill.overflow == 0
     assert list(bill.share) == pytest.approx(list(base.share * f))
     # nothing is lost: the shares still add up to the realized benefit, payments to income
     assert bill.share.sum() + bill.producer_share.sum() == pytest.approx(bill.realized, abs=0.01)
@@ -584,3 +585,28 @@ def test_bill_with_a_cost_in_the_page(entry_key):
     # ... and a producer's own cost in the grid wins over the default
     src = [{"ean": entry.data.source_eans[0], "cost": 1.5}]
     assert compute.bill_result(1, entry_key, "cs", 1.2, None, None, None, rows, src)["stale"] == []
+
+
+def test_ceiling_never_lowers_a_payment_below_zero():
+    """The excess goes to the members in proportion to their shares, but not above their
+    savings: the payments that were not negative stay non-negative, the negative ones stay."""
+    res, shared = _article_example()
+    base = B.settle(res, shared)
+    bill = B.settle(res, shared, costs=[1.0])            # all of the producer's share goes back
+    assert bill.overflow == 0
+    assert np.all(bill.payment >= np.minimum(base.payment, 0) - 0.006)
+    assert np.all(bill.payment <= base.payment + 0.006)
+    assert bill.payment[2] == pytest.approx(0.0, abs=0.006)     # Filip: all he saved is his share
+    assert bill.share.sum() + bill.producer_share.sum() == pytest.approx(bill.realized, abs=0.01)
+    # a member with no share (price not above the feed-in price) gets nothing from it
+    res0 = B.compute_shapley(np.array([12.0]), np.array([[4.0, 5.0, 6.0]]), [4, 0.9, 4], [1.0])
+    b0 = B.settle(res0, shared, costs=[1.0])
+    assert b0.share[1] == 0.0 and b0.member_factor[1] == 1.0
+    # synthetic group: no payment goes below zero because of the ceiling
+    P, D, S, _ = synthetic_group(6, 96 * 20, 5, seed=4)
+    res = B.compute_shapley(P, D, [3.9, 4.2, 4.2, 5.1, 3.0, 4.6], 1.0)
+    sh = S.sum(axis=0) / 100
+    a, c = B.settle(res, sh), B.settle(res, sh, costs=[1.1])
+    assert c.capped and c.overflow == 0
+    assert np.all(c.payment >= np.minimum(a.payment, 0) - 0.006)
+    assert c.share.sum() + c.producer_share.sum() == pytest.approx(c.realized, abs=0.06)

@@ -431,8 +431,13 @@ def bill_cap_table(entry, names: dict, lang: str, full_ean: bool) -> Table | Non
              float(bill.costs[i]), float(bill.costs[i] * bill.supplied[i]),
              float(bill.returned[i]), float(bill.producer_income[i])] for i in have]
     if bill.capped:
-        note = t("cap_applied", lang).format(returned=f"{float(bill.returned.sum()):.2f}",
-                                             factor=f"{bill.member_factor:.3f}", n=len(have))
+        returned = float(bill.returned.sum())
+        base = float(bill.share.sum()) - returned
+        note = t("cap_applied", lang).format(
+            returned=f"{returned:.2f}", factor=f"{float(bill.share.sum()) / base:.3f}"
+            if base > 0 else "1", n=len(have))
+        if bill.overflow > 0.005:
+            note += " " + t("cap_overflow", lang).format(over=f"{bill.overflow:.2f}")
     else:
         note = t("cap_inactive", lang)
     return Table(head, rows, [None, None, KC, "0.00", "0.00", KC, KC, KC],
