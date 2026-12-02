@@ -24,11 +24,11 @@ _INPUTS = dict(key=Input("data-key", "data"), **_MEMBERS, lang=Input("lang", "va
                theme_name=Input("theme", "data"))
 
 
-def _frame(s):
-    """(kWh per 15 min of the plotted members, the number of folded members)."""
+def _plotted(s):
+    """(the plotted member groups, kWh per 15 min of each, the number of folded members)."""
     groups = member_groups(s.data, s.enabled, s.top)
     n_rest = next((len(eans) for key, eans in groups if key == OTHER), 0)
-    return C.member_frame(s.data, groups), n_rest
+    return groups, C.member_frame(s.data, groups), n_rest
 
 
 @callback(
@@ -54,18 +54,15 @@ def render_consumption(key, selected, changed, src_changed, lang, theme_name, ro
     if not C.has_consumption(data):
         return {**empty, "empty": html.P(t("cons_part", lang), className="hint stale")}
     stats = C.per_member(data)
-    has_prod = C.production(data) is not None
-    frame, n_rest = _frame(s)
-    n_days = int(data.frame.index.normalize().nunique())
-    bars = fig_cons_members(stats, C.group_totals(data, s.enabled), data,
-                            member_groups(data, s.enabled, s.top), s.names, lang=lang, th=s.th,
-                            top=s.top)
+    totals = C.group_totals(data, s.enabled)
+    groups, frame, n_rest = _plotted(s)
+    bars = fig_cons_members(stats, totals, data, groups, s.names, **s.opts)
     daily = fig_cons_daily(frame, C.production(data), data, s.names, n_rest=n_rest,
                            sel_day=_day(sel_day), **s.opts)
     return dict(body={}, empty=[],
-                tiles=views.cons_tiles(C.group_totals(data, s.enabled), n_days, lang),
+                tiles=views.cons_tiles(totals, C.n_days(data), lang),
                 table=views.cons_table(data, stats, s.enabled, s.names, lang, s.top,
-                                       has_production=has_prod),
+                                       has_production=totals.production is not None),
                 bars=bars, bars_h=_height(bars), daily=daily, daily_h=_height(daily))
 
 
@@ -82,7 +79,7 @@ def cons_day(day, key, selected, changed, src_changed, lang, theme_name, rows, s
     s = _scope(key, selected, lang, theme_name, src_rows, rows)
     if s is None or not C.has_consumption(s.data):
         return {}, {}, {}, {}
-    frame, n_rest = _frame(s)
+    _, frame, n_rest = _plotted(s)
     prod = C.production(s.data)
     month = C.month_of(s.data, _day(day))
     profile = fig_cons_profile(C.day_profile(frame, month),

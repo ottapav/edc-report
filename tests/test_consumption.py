@@ -135,7 +135,7 @@ def test_tab_callbacks(entry_key, group):
     # a tick off changes the tiles and the figures
     off = ui_cons.render_consumption(entry_key, [{"ean": data.dest_eans[0]}], None, None,
                                      "en", "light", rows, [], None)
-    assert len(off["bars"].data[0].y) == 3              # the member, the production, the total
+    assert len(off["bars"].data[0].y) == 2              # the member, the production (no Σ)
 
 
 def test_part_report_says_there_is_no_consumption():
@@ -160,3 +160,20 @@ def test_tiles_and_table_texts(group):
     names = {e: f"M{i}" for i, e in enumerate(data.dest_eans)}
     tbl = views.cons_table(data, C.per_member(data), set(data.dest_eans[:1]), names, "de")
     assert 'class="off"' in str(tbl[0].children)          # the unticked rows dimmed
+
+
+def test_member_bars_without_production(group):
+    """An all report without its IN columns: the bars are the consumption, no
+    production row, the Σ row for several members, labels without a unit."""
+    data = group[3]
+    names = {e: f"M{i}" for i, e in enumerate(data.dest_eans)}
+    stats = C.per_member(data).assign(coverable=float("nan"), coverable_pct=float("nan"))
+    ticked = set(data.dest_eans)
+    g = C.group_totals(data, ticked)
+    totals = C.GroupTotals(g.consumption, None, None, g.shared, None)
+    bars = figures.fig_cons_members(stats, totals, data, member_groups(data, ticked, None),
+                                    names, th=figures.theme("light"))
+    labels = [c[0] for c in bars.data[0].customdata]
+    assert len(labels) == len(ticked) + 1                 # the members and Σ, no production
+    assert bars.data[0].x[-1] == pytest.approx(g.consumption)
+    assert {c[1] for c in bars.data[0].customdata} == {t("tab_consumption", "cs")}

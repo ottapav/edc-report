@@ -1,8 +1,8 @@
 """The page: top bar, upload, the side panel and the report.
 
 The report has four tabs next to the panel. **Consumption**: how much and when each
-member consumes, next to the production (:mod:`ui.consumption`). **Sharing**: the report's facts and the
-card of the exact static method; **Billing**: the card of the billing by contribution
+member consumes, next to the production (:mod:`ui.consumption`). **Sharing**: the
+report's facts and the card of the exact static method; **Billing**: the card of the billing by contribution
 (:func:`job_card` both). The two tabs share two columns: the EDC report on the left, the
 tab's computation on the right (the exact method, or the billing). Paired cards of the
 two columns share CSS grid rows (see ``.compare.dual`` in ``assets/style.css``). **Spot

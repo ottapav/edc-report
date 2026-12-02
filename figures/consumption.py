@@ -16,13 +16,15 @@ from __future__ import annotations
 import pandas as pd
 import plotly.graph_objects as go
 
+from consumption import GroupTotals
 from edc_data import SharingData
-from i18n import fmt_num, month_name, t
+from i18n import month_name, t
 
 from .base import (
     OTHER, OTHER_COLOUR, THEMES, _legend_below, area, colour_map, daily_layout, date_text,
     day_slice, figure, hbars, no_data,
 )
+from .energy import _flow_text
 
 UNIT = "kWh"
 #: a day drawn on a time axis (the profile has no date of its own)
@@ -52,72 +54,61 @@ def _members(fig: go.Figure, frame: pd.DataFrame, x, data: SharingData, names: d
 
 def _production(fig: go.Figure, x, y, name: str, th: dict) -> None:
     """The production as a line over the stacked consumption: where it is above the
-    stack, there was more production than the members consumed. The dark ink of the
-    producers' green: a member's area may be green too (tab10)."""
+    stack, the members consumed less than was produced. Drawn in the producers' dark
+    ink, as a member's area may be green too (tab10)."""
     fig.add_scatter(x=x, y=y, mode="lines", name=name, hovertemplate="%{y:,.2f} " + UNIT,
                     line=dict(color=th["source_ink"], width=2.4))
 
 
-def _two(a: float, b: float, what: str, lang: str) -> str:
-    """Bar label like the Sharing tab's: "a + b (what) kWh", or "a kWh"."""
-    if b > 0.05:
-        return f"{fmt_num(a, lang, 1)} + {fmt_num(b, lang, 1)} ({what}) {UNIT}"
-    return f"{fmt_num(a, lang, 1)} {UNIT}"
-
-
-def fig_cons_members(stats: pd.DataFrame, totals, data: SharingData,
+def fig_cons_members(stats: pd.DataFrame, totals: GroupTotals, data: SharingData,
                      groups: list[tuple[str, list[str]]], names: dict[str, str], *,
                      lang: str = "cs", th: dict | None = None,
                      top: tuple[str, ...] | None = None) -> go.Figure:
     """Stacked horizontal bars drawn like the Sharing tab's "total energy by flow",
     bottom to top: the ticked destinations ascending by consumption (the part the
     production could cover if the destination were alone, in its colour | the rest),
-    the production (the most the group can share | above the consumption), a gap, the
-    total consumption (the most the group can share | the rest). ``groups`` from
-    :func:`figures.base.member_groups` (the rest of a large group folded), ``totals``
-    from :func:`consumption.group_totals`."""
+    the production (the most the group can share | above the consumption) and, for
+    several destinations, a gap and the total consumption (the most the group can share
+    | the rest). ``groups`` from :func:`figures.base.member_groups` (the rest of a large
+    group folded), ``totals`` from :func:`consumption.group_totals`."""
     th = th or THEMES["light"]
     fig = figure(t("cons_members_title", lang), lang, 420, th)
     by = stats.set_index("ean")
     cmap = colour_map(data, top)
     n_rest = next((len(e) for k, e in groups if k == OTHER), 0)
     have_prod = totals.production is not None
-    lab_cov, lab_rest = t("cons_coverable", lang), t("cons_rest", lang)
-    members = []
+    # without the production nothing is "coverable": the bar is the consumption
+    lab_cov = t("cons_coverable" if have_prod else "tab_consumption", lang)
+    lab_share = t("cons_t_shareable", lang) if have_prod else lab_cov
+    lab_rest, lab_excess = t("cons_rest", lang), t("cons_excess", lang)
+    members = []                                            # (consumption, coverable, key)
     for key, eans in groups:
         cons = float(by.loc[eans, "consumption"].sum())
-        cov = float(by.loc[eans, "coverable"].sum()) if have_prod else cons
-        members.append((cons, key, cov))
-    if not members or sum(m[0] for m in members) <= 0:
+        members.append((cons, float(by.loc[eans, "coverable"].sum()) if have_prod else cons,
+                        key))
+    if sum(m[0] for m in members) <= 0:
         return no_data(fig, lang, th)
-    rows: list[dict | None] = []
-    for cons, key, cov in sorted(members, key=lambda m: m[0]):
-        rest = max(cons - cov, 0.0)
-        rows.append(dict(label=_label(key, names, lang, n_rest), summary=False,
-                         text=_two(cov, rest, lab_rest, lang) if have_prod
-                         else _two(cons, 0.0, "", lang),
-                         segs=[(cov, cmap.get(key, OTHER_COLOUR), lab_cov if have_prod
-                                else t("col_consumption", lang)),
-                               (rest, th["unmet"], lab_rest)]))
+
+    def row(label, a, b, colour, b_colour, a_lab, b_lab, summary=False):
+        return dict(label=label, summary=summary, text=_flow_text(a, 0.0, b, b_lab, lang),
+                    segs=[(a, colour, a_lab), (b, b_colour, b_lab)])
+
+    rows: list[dict | None] = [
+        row(_label(key, names, lang, n_rest), cov, max(cons - cov, 0.0),
+            cmap.get(key, OTHER_COLOUR), th["unmet"], lab_cov, lab_rest)
+        for cons, cov, key in sorted(members, key=lambda m: m[0])]
     if have_prod:
-        share, excess = totals.shareable, max(totals.production - totals.shareable, 0.0)
-        rows.append(dict(label=production_name(data, names, lang), summary=False,
-                         text=_two(share, excess, t("cons_excess", lang), lang),
-                         segs=[(share, th["source"], t("cons_t_shareable", lang)),
-                               (excess, th["unshared"], t("cons_excess", lang))]))
-    if len(rows) > 1:
-        rows.append(None)                                   # visual gap
+        rows.append(row(production_name(data, names, lang), totals.shareable,
+                        max(totals.production - totals.shareable, 0.0), th["source"],
+                        th["unshared"], lab_share, lab_excess))
+    if len(members) > 1:                                    # as the Sharing tab: a gap, Σ
         share = totals.shareable if have_prod else totals.consumption
-        rest = max(totals.consumption - share, 0.0)
-        rows.append(dict(label=t("total_destination", lang), summary=True,
-                         text=_two(share, rest, lab_rest, lang),
-                         segs=[(share, th["total"], t("cons_t_shareable", lang)
-                                if have_prod else t("col_consumption", lang)),
-                               (rest, th["unmet"], lab_rest)]))
-    slots = [dict(name=lab_cov), dict(name=f"{lab_rest} / {t('cons_excess', lang)}")]
-    return hbars(fig, rows, slots, th=th, unit=UNIT,
-                 hover_decimals=1, xtitle=t("cons_xlabel", lang), xpad=1.35,
-                 inside_above=0.55)
+        rows += [None, row(t("total_destination", lang), share,
+                           max(totals.consumption - share, 0.0), th["total"], th["unmet"],
+                           lab_share, lab_rest, summary=True)]
+    slots = [dict(name=lab_cov), dict(name=f"{lab_rest} / {lab_excess}")]
+    return hbars(fig, rows, slots, th=th, unit=UNIT, hover_decimals=1,
+                 xtitle=t("cons_xlabel", lang), xpad=1.35, inside_above=0.55)
 
 
 def fig_cons_daily(frame: pd.DataFrame, prod: pd.Series | None, data: SharingData,

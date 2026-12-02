@@ -31,11 +31,18 @@ def has_consumption(data: SharingData) -> bool:
     return data.fmt == "all" and bool(data.demand)
 
 
+@memoized
 def production(data: SharingData) -> pd.Series | None:
     """The producers' production per 15 min (kWh, ≥ 0), None when the report lacks it."""
     if data.production is None:
         return None
     return data.production.clip(lower=0).fillna(0)
+
+
+@memoized
+def n_days(data: SharingData) -> int:
+    """Calendar days of the report (at least 1)."""
+    return max(int(data.frame.index.normalize().nunique()), 1)
 
 
 @memoized
@@ -54,7 +61,6 @@ def per_member(data: SharingData) -> pd.DataFrame:
     consumption × 4) and ``daily`` kWh per day on average."""
     D = demand_frame(data)
     P = production(data)
-    n_days = max(int(D.index.normalize().nunique()), 1)
     total = D.sum()
     cover = (np.minimum(D.to_numpy(), P.to_numpy()[:, None]).sum(axis=0)
              if P is not None else np.full(len(D.columns), np.nan))
@@ -67,7 +73,7 @@ def per_member(data: SharingData) -> pd.DataFrame:
         "coverable": cover.to_numpy(),
         "coverable_pct": (100 * cover / c).to_numpy() if c > 0 else np.full(len(cover), np.nan),
         "peak_kw": (D.max() * 4).to_numpy(),
-        "daily": (total / n_days).to_numpy(),
+        "daily": (total / n_days(data)).to_numpy(),
     })
 
 

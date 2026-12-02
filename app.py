@@ -9,7 +9,8 @@ and are shown next to the report, card by card: the recompute with the exact sta
 (``billing.py``).
 
 Modules: :mod:`ui.layout` (the page), :mod:`ui.panel`, :mod:`ui.compute` and
-:mod:`ui.report`, :mod:`ui.consumption` (callbacks), :mod:`store` and :mod:`jobs` (server state), :mod:`figures`.
+:mod:`ui.report`, :mod:`ui.consumption` (callbacks), :mod:`store` and :mod:`jobs`
+(server state), :mod:`figures`.
 
 Run:  python app.py            (http://127.0.0.1:8050)
       python app.py --host 0.0.0.0 --port 8050 --debug
