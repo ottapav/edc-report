@@ -287,6 +287,40 @@ def bill_table(bill: Billing, data: SharingData, names: dict, lang: str, top=Non
     return table(head, rows, [total, *producers])
 
 
+def bill_cap(bill: Billing, data: SharingData, names: dict, lang: str) -> list:
+    """Under the settlement table, when a production cost was entered: the producer's
+    income before the ceiling, the ceiling, what went back to the members, and in words
+    how the members' shares changed. Empty without a cost (a producer with a licence)."""
+    have = [i for i in range(len(bill.costs)) if not np.isnan(bill.costs[i])]
+    if not have:
+        return []
+    kc = lambda x: fmt_num(x, lang, 2)  # noqa: E731
+    unit = lambda inc, kwh: fmt_num(inc / kwh, lang, 2) if kwh > 0 else "—"  # noqa: E731
+    head = [_name_head(lang), t("cap_col_before", lang), t("cap_col_unit", lang),
+            t("cap_col_cost", lang), t("cap_col_ceiling", lang), t("cap_col_returned", lang),
+            t("cap_col_after", lang)]
+    rows = [("", name_cell(t("bill_producer", lang).format(name=names[data.source_eans[i]]),
+                           data.source_eans[i], GREEN)
+             + num(kc(bill.uncapped_income[i])) + num(unit(bill.uncapped_income[i], bill.supplied[i]))
+             + num(kc(bill.costs[i])) + num(kc(bill.costs[i] * bill.supplied[i]))
+             + num(kc(bill.returned[i]), bill.returned[i] > 0)
+             + num(kc(bill.producer_income[i]), True))
+            for i in have]
+    out = [html.P(t("cap_title", lang), className="cap-title"),
+           table(head, rows, [])]
+    returned = float(bill.returned.sum())
+    if bill.capped:
+        out.append(hint(t("cap_applied", lang).format(
+            returned=kc(returned), factor=fmt_num(bill.member_factor, lang, 3),
+            n=len(have)), "hint cap-note"))
+    else:
+        out.append(hint(t("cap_inactive", lang), "hint cap-note"))
+    low = [i for i in have if bill.costs[i] < bill.feed_ins[i] - 1e-9]
+    if low:
+        out.append(hint(t("cap_below_feed_in", lang), "hint neg-note"))
+    return out
+
+
 def negative_payment_note(payments, n_producers: int, lang: str) -> list:
     """Why a member's payment is negative (the producers pay it), when one is: the keys
     gave it less electricity than its contribution, the shares do not depend on them."""

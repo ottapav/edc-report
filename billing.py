@@ -453,6 +453,21 @@ class Billing:
     t_scale: np.ndarray = field(default_factory=lambda: np.zeros(0))
     #: scaled per 15-min interval (False: the whole report by one factor)
     by_interval: bool = False
+    #: Kč/kWh production cost per producer (NaN: no ceiling, a producer with a licence)
+    costs: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    #: Kč per producer: its income before the ceiling (feed-in value + the Shapley share)
+    uncapped_income: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    #: Kč per producer above its ceiling, returned to the members (0: not capped)
+    returned: np.ndarray = field(default_factory=lambda: np.zeros(0))
+    #: the factor of the members' shares (≥ 1) and of each producer's share (≤ 1) after the
+    #: ceiling; 1 without one. The shares per 15 min are scaled by them too.
+    member_factor: float = 1.0
+    producer_factor: np.ndarray = field(default_factory=lambda: np.zeros(0))
+
+    @property
+    def capped(self) -> bool:
+        """Some producer's income was cut to its production cost."""
+        return bool(len(self.returned) and (self.returned > 0).any())
 
     @property
     def efficiency(self) -> float:
@@ -503,8 +518,35 @@ def interval_scale(res: ShapleyTotals, shared_t, supplied_t=None) -> tuple[np.nd
     return k, realized
 
 
+def cap_incomes(fiv: np.ndarray, producers: np.ndarray, members: np.ndarray,
+                supplied: np.ndarray, costs) -> tuple[np.ndarray, np.ndarray, float]:
+    """The ceiling of a producer without a licence: its income for the whole period,
+    ``fiv + producers`` (feed-in value + share of the benefit), may not exceed what its
+    energy cost to produce, ``costs · supplied``. What is above it, ``returned``, goes to
+    the members: their shares are all scaled by the same factor, so their ratio, and with
+    it the fair division among the members, stays. Nothing is lost: the shares still add
+    up to the realized benefit.
+
+    ``costs[np]`` Kč/kWh, NaN = no ceiling. Returns ``(returned[np] Kč, producers' share
+    factors[np], members' share factor)``; with nothing to return (also when the members
+    have no share to scale) 0, 1, 1."""
+    c = np.asarray(costs, dtype=float)
+    nothing = (np.zeros(len(fiv)), np.ones(len(fiv)), 1.0)
+    if len(c) != len(fiv) or np.isnan(c).all():
+        return nothing
+    cap = np.where(np.isnan(c), np.inf, c * supplied)
+    returned = np.maximum(fiv + producers - cap, 0.0)
+    returned = np.minimum(returned, np.maximum(producers, 0.0))   # at most its own share
+    total, members_total = float(returned.sum()), float(members.sum())
+    if total <= 0 or members_total <= 0:
+        return nothing
+    with np.errstate(divide="ignore", invalid="ignore"):
+        pf = np.where(producers > 0, 1 - returned / np.where(producers > 0, producers, 1), 1.0)
+    return returned, pf, 1 + total / members_total
+
+
 def settle(res: ShapleyTotals, shared_kwh, supplied_kwh=None, *, shared_t=None,
-           supplied_t=None) -> Billing:
+           supplied_t=None, costs=None) -> Billing:
     """Crowns: Shapley values scaled to the realized benefit, payments in haléř.
 
     With ``shared_t[T, n]`` (and ``supplied_t[T, np]``, kWh per 15-min interval, see
@@ -512,7 +554,10 @@ def settle(res: ShapleyTotals, shared_kwh, supplied_kwh=None, *, shared_t=None,
     the totals shared and supplied are theirs. Without them the whole report is scaled by
     one factor: ``supplied_kwh[np]`` is what each producer shared; it is scaled to add up
     to the consumers' ``shared_kwh`` (they differ by the report's rounding). With one
-    producer it may be left out."""
+    producer it may be left out.
+
+    ``costs[np]`` (Kč/kWh, NaN = none) is the production cost of a producer without a
+    licence, which caps its income (:func:`cap_incomes`)."""
     p = np.asarray(res.prices, dtype=float)
     f = np.asarray(res.feed_ins, dtype=float)
     if shared_t is not None:
@@ -535,13 +580,19 @@ def settle(res: ShapleyTotals, shared_kwh, supplied_kwh=None, *, shared_t=None,
         k = np.full(len(res.t_index), scale)
         share, producers = res.consumers * scale, res.producers * scale
     saving = p * shared
-    payment = np.round(saving - share, 2)
     fiv = f * supplied
+    uncapped = fiv + producers
+    costs = np.full(len(f), np.nan) if costs is None else np.asarray(costs, dtype=float)
+    returned, pf, mf = cap_incomes(fiv, producers, share, supplied, costs)
+    share, producers = share * mf, producers * pf
+    payment = np.round(saving - share, 2)
     income = _haler(fiv + producers, float(payment.sum()))
     return Billing(prices=p, feed_ins=f, shared=shared, supplied=supplied, saving=saving,
                    share=share, payment=payment, producer_share=income - fiv,
                    producer_income=income, feed_in_value=fiv, realized=realized,
-                   maximum=res.maximum, t_scale=k, by_interval=shared_t is not None)
+                   maximum=res.maximum, t_scale=k, by_interval=shared_t is not None,
+                   costs=costs, uncapped_income=uncapped, returned=returned,
+                   member_factor=mf, producer_factor=pf)
 
 
 @dataclass
@@ -558,11 +609,12 @@ class BillResult:
     @classmethod
     def build(cls, totals: ShapleyTotals, shared_kwh, supplied_kwh, index: pd.DatetimeIndex,
               members: list[str], producers: list[str], *, shared_t=None,
-              supplied_t=None) -> "BillResult":
+              supplied_t=None, costs=None) -> "BillResult":
         """With ``shared_t`` / ``supplied_t`` (kWh per 15-min interval) the settlement is
-        scaled per interval (:func:`settle`)."""
+        scaled per interval, with ``costs`` (Kč/kWh per producer, NaN none) the income of
+        the producers is capped (:func:`settle`)."""
         bill = settle(totals, shared_kwh, supplied_kwh, shared_t=shared_t,
-                      supplied_t=supplied_t)
+                      supplied_t=supplied_t, costs=costs)
         return cls(totals, bill, index, list(members), list(producers))
 
     @property
@@ -579,4 +631,7 @@ class BillResult:
         vals = np.zeros((len(self.index), len(cols)))
         if len(res.t_index):
             vals[res.t_index] = res.t_values.astype(float) * bill.t_scale[:, None]
+        if bill.capped:                      # the ceiling moves the same shares as the total
+            vals[:, :len(self.members)] *= bill.member_factor
+            vals[:, len(self.members):] *= bill.producer_factor
         return pd.DataFrame(vals, index=self.index, columns=cols)

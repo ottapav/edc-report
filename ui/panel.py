@@ -56,6 +56,7 @@ LABELS = [
     ("bill-btn", "children", "bill_btn"),
     ("lbl-feed-in", "children", "feed_in"),
     ("lbl-price-default", "children", "price_default"),
+    ("lbl-cost", "children", "cost_lbl"),
     ("pair-title", "children", "pair_title"),
     ("pair-hint", "children", "pair_hint"),
     # tabs, spot tab

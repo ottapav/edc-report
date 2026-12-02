@@ -359,7 +359,7 @@ def test_panel_grids_and_ean_tails(pool_key):
     prow = members.producer_rows(data)
     assert [r["ean"] for r in prow] == data.source_eans
     assert all(r["tail"] == "…" + r["ean"][-3:] for r in prow + members.rows(data))
-    assert [c["field"] for c in members.producer_columns("cs")] == ["name", "tail", "price"]
+    assert [c["field"] for c in members.producer_columns("cs")] == ["name", "tail", "price", "cost"]
     prow[0]["name"] = "Střecha"
     names = members.names(data, "cs", prow, [{"ean": data.dest_eans[0], "name": "Škola"}])
     assert names[data.source_eans[0]] == "Střecha" and names[data.dest_eans[0]] == "Škola"
@@ -472,3 +472,115 @@ def test_sharing_per_interval_adds_up_to_the_report(entry_key):
     S, Q = sharing_per_interval(data)
     assert S.sum(axis=0) == pytest.approx(per_destination(data)["shared"].to_numpy())
     assert Q.sum(axis=1) == pytest.approx(S.sum(axis=1))
+
+
+# ---------------------------------------------------------------------------
+# The income ceiling of a producer without a licence (production cost)
+# ---------------------------------------------------------------------------
+
+
+def _article_example():
+    """12 kWh of production, Dana 4, Emil 5, Filip 6 kWh needed, 4 / 1 Kč/kWh; the
+    report shares 4, 4.8 and 3.2 kWh (the article's table 2)."""
+    res = B.compute_shapley(np.array([12.0]), np.array([[4.0, 5.0, 6.0]]), [4, 4, 4], [1.0])
+    return res, [4.0, 4.8, 3.2]
+
+
+def test_no_cost_changes_nothing():
+    res, shared = _article_example()
+    a, b = B.settle(res, shared), B.settle(res, shared, costs=[float("nan")])
+    assert not a.capped and not b.capped
+    assert list(a.payment) == list(b.payment) and list(a.share) == list(b.share)
+    assert a.member_factor == 1.0 and list(a.returned) == [0.0]
+    # a cost above the income per kWh is no ceiling either (here 2.69 Kč/kWh)
+    c = B.settle(res, shared, costs=[3.0])
+    assert not c.capped and list(c.payment) == list(a.payment)
+    assert c.uncapped_income[0] == pytest.approx(32.25)
+
+
+def test_ceiling_caps_the_income_and_returns_the_rest_to_the_members():
+    res, shared = _article_example()
+    base = B.settle(res, shared)
+    bill = B.settle(res, shared, costs=[2.5])
+    assert bill.capped
+    # income = cost × shared kWh (to the haléř), the excess goes back
+    assert bill.producer_income[0] == pytest.approx(2.5 * 12, abs=0.005)
+    assert bill.uncapped_income[0] == pytest.approx(32.25)
+    assert bill.returned[0] == pytest.approx(32.25 - 30.0)
+    # the members' shares grow by one factor, so their ratio stays (3.75 : 5.25 : 6.75)
+    f = (base.share.sum() + bill.returned[0]) / base.share.sum()
+    assert bill.member_factor == pytest.approx(f)
+    assert list(bill.share) == pytest.approx(list(base.share * f))
+    # nothing is lost: the shares still add up to the realized benefit, payments to income
+    assert bill.share.sum() + bill.producer_share.sum() == pytest.approx(bill.realized, abs=0.01)
+    assert bill.payment.sum() == pytest.approx(bill.producer_income.sum(), abs=1e-9)
+    assert np.all(bill.payment <= base.payment + 1e-9)           # every member pays less
+    assert np.all(np.round(bill.payment * 100) == bill.payment * 100)
+
+
+def test_ceiling_at_the_feed_in_price_leaves_the_producer_the_feed_in_value_only():
+    res, shared = _article_example()
+    bill = B.settle(res, shared, costs=[1.0])
+    assert bill.producer_income[0] == pytest.approx(12.0, abs=0.005)
+    assert bill.producer_share[0] == pytest.approx(0.0, abs=0.005)
+    assert bill.share.sum() == pytest.approx(bill.realized, abs=0.01)    # members get all
+
+
+def test_ceiling_of_one_of_several_producers():
+    P, D, S, _ = synthetic_group(5, 96 * 10, 5, seed=9)
+    P3 = np.stack([P * 0.5, P * 0.3, P * 0.2], axis=1)
+    res = B.compute_shapley(P3, D, [4.0, 4.3, 3.9, 4.6, 4.1], [1.0, 1.0, 1.0])
+    sh = S.sum(axis=0) / 100
+    base = B.settle(res, sh, [sh.sum() * 0.5, sh.sum() * 0.3, sh.sum() * 0.2])
+    bill = B.settle(res, sh, [sh.sum() * 0.5, sh.sum() * 0.3, sh.sum() * 0.2],
+                    costs=[float("nan"), 1.2, float("nan")])
+    assert bill.returned[0] == 0 and bill.returned[2] == 0 and bill.returned[1] > 0
+    assert bill.producer_income[1] == pytest.approx(1.2 * bill.supplied[1], abs=0.01)
+    assert bill.producer_income.sum() == pytest.approx(bill.payment.sum(), abs=1e-9)
+    assert bill.share.sum() + bill.producer_share.sum() == pytest.approx(base.realized, abs=0.05)
+    assert bill.producer_share[0] < base.producer_share[0] + 1e-9 or bill.producer_share[0] >= 0
+
+
+def test_ceiling_is_in_the_shares_per_interval():
+    P, D, S, _ = synthetic_group(4, 96 * 8, 5, seed=5)
+    res = B.compute_shapley(P, D, [4.0, 4.4, 3.8, 4.2], 1.0)
+    idx = pd.date_range("2026-06-01", periods=len(P), freq="15min")
+    ms = [f"m{j}" for j in range(4)]
+    kw = dict(shared_t=S / 100, supplied_t=None)
+    plain = B.BillResult.build(res, None, None, idx, ms, ["p"], **kw)
+    cap = B.BillResult.build(res, None, None, idx, ms, ["p"], costs=[1.5], **kw)
+    assert cap.settlement.capped
+    per = cap.per_interval
+    assert per[ms].sum().to_numpy() == pytest.approx(cap.settlement.share, abs=0.05)
+    assert per[cap.producer_cols].sum().sum() == pytest.approx(cap.settlement.producer_share.sum(), abs=0.05)
+    assert per.to_numpy().sum() == pytest.approx(plain.per_interval.to_numpy().sum(), abs=0.05)
+
+
+def test_costs_from_the_grid_with_default():
+    P, D, S, _ = synthetic_group(3, 96, 5, seed=1)
+    d = core.load_report(all_report_csv(P, D, S))
+    src = [{"ean": d.source_eans[0], "cost": "1,8"}]
+    assert members.costs(d, src, None) == [1.8]
+    assert members.costs(d, [], "2,2") == [2.2]
+    assert np.isnan(members.costs(d, [], None)[0]) and np.isnan(members.costs(d, [], "")[0])
+    assert members.costs(d, [{"ean": d.source_eans[0], "cost": 1.8}], 2.2) == [1.8]
+
+
+def test_bill_with_a_cost_in_the_page(entry_key):
+    entry = store.get(entry_key)
+    rows = [{"ean": e, "price": 4.0 + 0.3 * j} for j, e in enumerate(entry.data.dest_eans)]
+    job_id = compute.start_bill(1, entry_key, rows, [], 1.2, None, "cs", cost=1.5)["job"]
+    _wait(job_id)
+    bill = entry.bill.settlement
+    assert list(bill.costs) == [1.5] and bill.capped
+    assert bill.producer_income[0] == pytest.approx(1.5 * bill.supplied[0], abs=0.01)
+    out = compute.bill_result(1, entry_key, "cs", 1.2, None, None, None, rows, [], cost=1.5)
+    assert out["stale"] == []
+    text = " ".join(str(getattr(n, "children", n)) for n in out["table"])
+    assert "Strop příjmu výrobce bez licence" in text and "Vráceno členům" in text
+    # another cost (or none) marks the billing as stale
+    assert compute.bill_result(1, entry_key, "cs", 1.2, None, None, None, rows, [], cost=1.4)["stale"]
+    assert compute.bill_result(1, entry_key, "cs", 1.2, None, None, None, rows, [])["stale"]
+    # ... and a producer's own cost in the grid wins over the default
+    src = [{"ean": entry.data.source_eans[0], "cost": 1.5}]
+    assert compute.bill_result(1, entry_key, "cs", 1.2, None, None, None, rows, src)["stale"] == []

@@ -200,6 +200,20 @@ def feed_ins(data: SharingData, src_rows: list[dict] | None, default) -> list[fl
     return out
 
 
+def costs(data: SharingData, src_rows: list[dict] | None, default) -> list[float]:
+    """Production cost (Kč/kWh) per producer in report order, the ceiling of the income of
+    a producer without a licence: the producers grid's Cost column, an empty cell takes
+    ``default``; NaN = no ceiling (a producer with a licence)."""
+    typed = {r.get("ean"): number(r.get("cost")) for r in src_rows or []}
+    fallback = number(default)
+    out = []
+    for e in data.source_eans:
+        v = typed.get(e)
+        v = fallback if v is None else v
+        out.append(float("nan") if v is None else max(0.0, v))
+    return out
+
+
 def reserve(value) -> float:
     """Reserve for sale, percent input -> fraction 0..1."""
     return min(max(number(value) or 0.0, 0.0), 100.0) / 100
@@ -301,6 +315,8 @@ def producer_columns(lang: str, prices: bool = True) -> list[dict]:
         _TAIL_COLUMN,
         _number_column("price", t("feed_col", lang), True, 64, lang,
                        headerTooltip=t("feed_tip", lang), hide=not prices),
+        _number_column("cost", t("cost_col", lang), True, 64, lang,
+                       headerTooltip=t("cost_tip", lang), hide=not prices),
     ]
 
 
@@ -308,7 +324,7 @@ def producer_rows(data: SharingData) -> list[dict]:
     default = {lg: default_names(data, lg) for lg in LANGS}
     return [{"ean": e, "tail": tail(e), "name": "",
              **{f"default_{lg}": default[lg][e] for lg in LANGS},
-             "colour": "#339933", "price": None}
+             "colour": "#339933", "price": None, "cost": None}
             for e in data.source_eans]
 
 

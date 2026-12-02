@@ -39,11 +39,13 @@ def summary_file(key, selected, rows, src_rows, lang, group, full_ean,
         pairs = members.merged_pair_keys(members.pair_keys(data, pair_rows), entry.fit)
     spot_cmp = spot_mix = spot_split = None
     if entry.spot is not None and data.fmt == "all":
-        spot_cmp = comparison(entry, rows, src_rows, *(spot_inputs or (None, None, None, None)))
+        spot_cmp = comparison(entry, rows, src_rows,
+                              *(spot_inputs[:4] if spot_inputs else (None, None, None, None)))
         spot_mix, _why = part_on_spot(entry, spot_cmp, rows, pair_rows, lang)
         spot_split = split(spot_cmp, entry.bill)
     stale = (entry.bill is not None and spot_inputs is not None
-             and bill_stale(entry, rows, src_rows, *spot_inputs[:2]))
+             and bill_stale(entry, rows, src_rows, *spot_inputs[:2],
+                            *spot_inputs[4:5]))
     content = export.summary_xlsx(
         entry, members.enabled(data, selected), members.names(data, lang, src_rows, rows),
         lang, group=group, full_ean="full" in (full_ean or []), pair_keys=pairs,
@@ -67,12 +69,13 @@ def summary_file(key, selected, rows, src_rows, lang, group, full_ean,
     State("price-default", "value"),
     State("spot-fee", "value"),
     State("spot-curtail", "value"),
+    State("cost", "value"),
     prevent_initial_call=True,
 )
 def download_summary(n, key, selected, rows, src_rows, lang, group, full_ean, pair_rows=None,
-                     feed_in=None, default=None, fee=None, curtail=None):
+                     feed_in=None, default=None, fee=None, curtail=None, cost=None):
     url = (summary_file(key, selected, rows, src_rows, lang, group, full_ean, pair_rows,
-                        (feed_in, default, fee, curtail)) if n else None)
+                        (feed_in, default, fee, curtail, cost)) if n else None)
     if url is None:
         raise dash.exceptions.PreventUpdate
     return url

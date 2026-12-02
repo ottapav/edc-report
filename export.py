@@ -412,6 +412,33 @@ def bill_table(entry, names: dict, lang: str, full_ean: bool, stale: bool = Fals
     return Table(head, rows, fmts, bold=bold, note=t("x_bill_stale", lang) if stale else None)
 
 
+def bill_cap_table(entry, names: dict, lang: str, full_ean: bool) -> Table | None:
+    """The income ceiling of the producers without a licence (the page's table under the
+    settlement): income by contribution, ceiling, what went back to the members, income
+    after it; None when no production cost was entered."""
+    data, bill = entry.data, entry.bill.settlement
+    have = [i for i in range(len(bill.costs)) if not np.isnan(bill.costs[i])]
+    if not have:
+        return None
+    head = [t("col_name", lang), t("col_ean", lang), t("cap_col_before", lang),
+            t("cap_col_unit", lang), t("cap_col_cost", lang), t("cap_col_ceiling", lang),
+            t("cap_col_returned", lang), t("cap_col_after", lang)]
+    unit = lambda inc, kwh: float(inc / kwh) if kwh > 0 else None  # noqa: E731
+    rows = [[t("bill_producer", lang).format(name=names.get(data.source_eans[i],
+                                                           data.source_eans[i])),
+             ean_label(data.source_eans[i], full_ean), float(bill.uncapped_income[i]),
+             unit(float(bill.uncapped_income[i]), float(bill.supplied[i])),
+             float(bill.costs[i]), float(bill.costs[i] * bill.supplied[i]),
+             float(bill.returned[i]), float(bill.producer_income[i])] for i in have]
+    if bill.capped:
+        note = t("cap_applied", lang).format(returned=f"{float(bill.returned.sum()):.2f}",
+                                             factor=f"{bill.member_factor:.3f}", n=len(have))
+    else:
+        note = t("cap_inactive", lang)
+    return Table(head, rows, [None, None, KC, "0.00", "0.00", KC, KC, KC],
+                 title=t("cap_title", lang), note=note)
+
+
 def _daily_flows(d: SharingData, enabled: set[str], lang: str, suffix: str = "") -> dict:
     """kWh per 15 min of one method for the ticked members: shared to them, shared to the
     unticked ones, unshared, from the grid (the series of the daily plot)."""
@@ -568,8 +595,10 @@ def sheets(entry, enabled: set[str], names: dict, lang: str, *, group: str = "",
         out.append(Sheet(t("x_sheet_pairs", lang),
                          [pair_table(entry, names, lang, full_ean, pair_keys)]))
     if entry.bill is not None:
+        cap = bill_cap_table(entry, names, lang, full_ean)
         out.append(Sheet(t("x_sheet_bill", lang),
-                         [bill_table(entry, names, lang, full_ean, bill_stale)]))
+                         [bill_table(entry, names, lang, full_ean, bill_stale),
+                          *([cap] if cap else [])]))
     if spot_cmp is not None:
         out.append(Sheet(t("x_sheet_spot", lang),
                          spot_tables(spot_cmp, data, enabled, names, lang, full_ean,

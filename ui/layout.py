@@ -280,7 +280,8 @@ def _bill_pane() -> list:
     producers' share by month; the course over time only on demand."""
     return [
         job_card("bill", [_number_input("feed-in", "lbl-feed-in"),
-                          _number_input("price-default", "lbl-price-default")],
+                          _number_input("price-default", "lbl-price-default"),
+                          _number_input("cost", "lbl-cost")],
                  [html.Div(id="bill-stale")], link=clanky.SPRAVEDLIVA_CENA.url("cs")),
         html.Div(id="bill-body", className="bill-body", style={"display": "none"}, children=[
             html.Section(className="card tiles-card", children=html.Div(id="bill-tiles")),
