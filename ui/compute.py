@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import time
 
+import numpy as np
+
 import dash
 from dash import Input, Output, State, callback, no_update
 
@@ -76,14 +78,20 @@ def bill_inputs(data: SharingData, rows, src_rows, feed_default, default):
     return (prices, feed_ins), None
 
 
-def bill_stale(entry: store.Entry, rows, src_rows, feed_default, default) -> bool:
-    """The prices in the grids and the card are no longer the ones the last billing used
-    (or some are missing): the page and the export say so."""
+def bill_stale(entry: store.Entry, rows, src_rows, feed_default, default,
+               cost_default=None) -> bool:
+    """The prices or the production costs in the grids and the card are no longer the ones
+    the last billing used (or some prices are missing): the page and the export say so."""
     inputs, _missing = bill_inputs(entry.data, rows, src_rows, feed_default, default)
     totals = entry.bill.totals
-    return inputs is None or any(
-        abs(a - b) > 1e-9 for a, b in zip([*inputs[0], *inputs[1]],
-                                          [*totals.prices, *totals.feed_ins]))
+    if inputs is None or any(
+            abs(a - b) > 1e-9 for a, b in zip([*inputs[0], *inputs[1]],
+                                              [*totals.prices, *totals.feed_ins])):
+        return True
+    now = np.array(members.costs(entry.data, src_rows, cost_default))
+    used = np.asarray(entry.bill.settlement.costs, dtype=float)
+    return bool(len(now) != len(used) or (np.isnan(now) != np.isnan(used)).any()
+                or (np.abs(np.nan_to_num(now) - np.nan_to_num(used)) > 1e-9).any())
 
 
 @callback(
@@ -122,10 +130,10 @@ def start_exact(n, key, rows, reserve, lang, pair_rows=None):
     state=dict(key=State("data-key", "data"), rows=State("members", "rowData"),
                src_rows=State("producers", "rowData"),
                feed_in=State("feed-in", "value"), default=State("price-default", "value"),
-               lang=State("lang", "value")),
+               cost=State("cost", "value"), lang=State("lang", "value")),
     prevent_initial_call=True,
 )
-def start_bill(n, key, rows, src_rows, feed_in, default, lang, n_spot=None):
+def start_bill(n, key, rows, src_rows, feed_in, default, lang, n_spot=None, cost=None):
     if not (n or n_spot):
         raise dash.exceptions.PreventUpdate
     entry = store.get(key)
@@ -135,7 +143,8 @@ def start_bill(n, key, rows, src_rows, feed_in, default, lang, n_spot=None):
     inputs, missing = bill_inputs(entry.data, rows, src_rows, feed_in, default)
     if missing:
         return refused(missing, lang)
-    return start_job(jobs.start_bill, lang, key, *inputs)
+    return start_job(jobs.start_bill, lang, key, *inputs,
+                     members.costs(entry.data, src_rows, cost))
 
 
 # ---------------------------------------------------------------------------
@@ -330,10 +339,10 @@ def exact_result(rev, key, lang, selected, changed, src_changed, rows, src_rows)
     inputs=dict(rev=Input(_BILL["rev"], "data"), key=Input("data-key", "data"),
                 lang=Input("lang", "value"),
                 feed_in=Input("feed-in", "value"), default=Input("price-default", "value"),
-                **_EDITS),
+                cost=Input("cost", "value"), **_EDITS),
     state=dict(_GRIDS),             # a copy: Dash adds the inputs to the dict it gets
 )
-def bill_result(rev, key, lang, feed_in, default, changed, src_changed, rows, src_rows):
+def bill_result(rev, key, lang, feed_in, default, changed, src_changed, rows, src_rows, cost=None):
     """The settlement table with its notes, the timing as the hint of the card's "✓ … s",
     and a note in the card when the prices have changed since the last billing."""
     entry = store.get(key)
@@ -343,7 +352,8 @@ def bill_result(rev, key, lang, feed_in, default, changed, src_changed, rows, sr
     names = members.names(data, lang, src_rows, rows)
     table = views.bill_table(result.settlement, data, names, lang, top_dests(data.frame, data))
     notes = views.bill_notes(result.settlement.payment, len(data.source_eans), lang)
-    stale = bill_stale(entry, rows, src_rows, feed_in, default)
+    stale = bill_stale(entry, rows, src_rows, feed_in, default, cost)
     return dict(timing=views.bill_timing(result, lang),
-                table=[*views.bill_prices_note(result.settlement, lang), table, *notes],
+                table=[*views.bill_prices_note(result.settlement, lang), table,
+                       *views.bill_cap(result.settlement, data, names, lang), *notes],
                 stale=views.hint(t("bill_stale", lang), "stale") if stale else [])

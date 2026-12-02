@@ -125,6 +125,21 @@ the billing by contribution (draft, Czech): <https://edc-report.uceeb.cvut.cz/cl
   panel changes the energy figures of the *Sharing* tab, not the billing (nor its export).
 * **Several producers:** the producers share as a pool (any producer can supply any member);
   each has its own feed-in price.
+* **Producer without a licence (income ceiling):** the feed-in price is not a cost plus a
+  margin but the income the producer gives up by sharing. Its income per kWh is the feed-in
+  price plus its share of the benefit. A producer without a licence may not get more than
+  its production cost, so enter it (*Cost* column of the producers' grid, or the base
+  *Production cost* of the billing card; empty = no ceiling, a producer with a licence).
+  Then, for the whole period, the income is cut to **cost × shared kWh**, and the excess
+  goes back to the members **in proportion to their shares** (a member with no share gets
+  nothing), but **no share goes above what the member saved at its supplier**: the ceiling
+  never lowers a payment below 0, and the payments that were already negative stay as they
+  were (water-filling; the rare rest that does not fit is spread over all shares). The
+  payments fall by the excess and the shares still add up to the realized benefit. The *Ceiling* table under the
+  settlement (and the *Billing* sheet of the export) shows every step: the income by
+  contribution, the cost, the ceiling, what was returned and the income after it; the
+  factor is in the note below it. A cost below the feed-in price is allowed (a note says
+  the producer would lose by sharing); a changed cost marks the billing as stale.
 * **Compute:** one button computes the exact Shapley values over the whole report in the
   background, with a progress bar.
 * **Its own tab:** the *Sharing*, *Billing* and *Sharing vs. selling on spot* tabs sit side by

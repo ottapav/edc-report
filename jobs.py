@@ -274,10 +274,12 @@ def _exact_pairs(entry: store.Entry, job: Job, pairs, reserve: float) -> None:
                             rounds=fit.rounds if fit else 5, pair_keys=merged)
 
 
-def start_bill(data_key: str, prices: list[float], feed_ins: list[float]) -> str:
+def start_bill(data_key: str, prices: list[float], feed_ins: list[float],
+               costs: list[float] | None = None) -> str:
     """Billing by the Shapley value of the report's shared energy (supplier price per
     destination, feed-in price per producer), scaled per 15-min interval to the benefit
-    the report realized there."""
+    the report realized there. ``costs`` (Kč/kWh per producer, NaN none) cap the income of
+    producers without a licence (:func:`billing.cap_incomes`)."""
     def work(entry: store.Entry, job: Job) -> None:
         job.progress("bill", 0.0)
         data = entry.data
@@ -288,7 +290,7 @@ def start_bill(data_key: str, prices: list[float], feed_ins: list[float]) -> str
         entry.bill = BillResult.build(totals, per_destination(data)["shared"].to_numpy(),
                                       supplied_per_source(data), data.frame.index,
                                       data.dest_eans, data.source_eans,
-                                      shared_t=S, supplied_t=Q)
+                                      shared_t=S, supplied_t=Q, costs=costs)
     return start("bill", data_key, work)
 
 
