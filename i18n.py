@@ -312,6 +312,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "x_hint": "As shown: ticked members, names, language and the finished computations. Excel holds the numbers, print the figures.",
         "x_file": "edc-summary",
         "x_sheet_summary": "Summary",
+        "x_sheet_consumption": "Consumption",
         "x_sheet_members": "Destinations",
         "x_sheet_compare": "Comparison",
         "x_sheet_bill": "Billing",
@@ -344,6 +345,34 @@ STRINGS: dict[str, dict[str, str]] = {
         "x_m_replay": "EDC replayed",
         "x_m_exact": "exact",
         # --- spot market instead of sharing ---
+        "tab_consumption": "Consumption",
+        "cons_title": "Consumption of the members",
+        "cons_desc": "How much and when each consumption point consumes, next to the production: who can use the production, and so how to set the keys. The tiles and figures follow the ticked members; the average day and the day plot follow the selected day.",
+        "cons_part": "This report (pairs producer–member) does not contain the members' consumption, only the shared energy. Download the report of the whole group from the EDC portal to see the consumption.",
+        "cons_t_consumption": "Members' consumption",
+        "cons_t_per_day": "{x} kWh per day",
+        "cons_t_during": "{pct} of it while producing",
+        "cons_t_shareable": "Most that can be shared",
+        "cons_of_consumption": "of consumption",
+        "cons_t_shared": "Shared (report)",
+        "cons_t_shared_sub": "{pct} of what can be shared",
+        "cons_tiles_note": "Most that can be shared = in every 15 min the smaller of the production and the ticked members' consumption. The exact static method shares all of it with any positive keys; today's EDC method usually less.",
+        "cons_table_title": "Consumption per member",
+        "cons_col_consumption": "Consumption [kWh]",
+        "cons_col_share": "Share [%]",
+        "cons_col_daily": "Per day [kWh]",
+        "cons_col_coverable": "Coverable by production [kWh]",
+        "cons_col_coverable_share": "Share of coverable [%]",
+        "cons_col_peak": "Peak [kW]",
+        "cons_table_hint": "Coverable by production = the consumption the production would cover if the member were alone in the group (in every 15 min the smaller of its consumption and the production). Its share says who can use the production; it may serve as a first proposal of the keys. How the keys would share, check on the Sharing tab (the exact method with the keys typed in the panel).",
+        "cons_members_title": "Consumption per member",
+        "cons_coverable": "coverable by production",
+        "cons_rest": "the rest",
+        "cons_consumption": "Consumption",
+        "cons_production": "Production",
+        "cons_daily_title": "Daily consumption of the members and production",
+        "cons_profile_title": "Average day, {month}: consumption and production",
+        "cons_day_title": "Consumption and production on {date}",
         "tab_sharing": "Sharing",
         "tab_bill": "Billing",
         "tab_spot": "Sharing vs. selling on spot",
@@ -755,6 +784,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "x_hint": "Podle toho, co je na stránce: zaškrtnutá místa, názvy, jazyk a hotové výpočty. Excel obsahuje čísla, tisk i grafy.",
         "x_file": "edc-souhrn",
         "x_sheet_summary": "Souhrn",
+        "x_sheet_consumption": "Spotřeba",
         "x_sheet_members": "Odběrná místa",
         "x_sheet_compare": "Srovnání",
         "x_sheet_bill": "Vyúčtování",
@@ -787,6 +817,34 @@ STRINGS: dict[str, dict[str, str]] = {
         "x_m_replay": "simulace EDC",
         "x_m_exact": "přesně",
         # --- spot market instead of sharing ---
+        "tab_consumption": "Spotřeba",
+        "cons_title": "Spotřeba odběrných míst",
+        "cons_desc": "Kolik a kdy jednotlivá odběrná místa spotřebovávají, vedle výroby: kdo dokáže výrobu využít, a tedy jak nastavit klíče. Dlaždice a grafy platí pro zaškrtnutá místa; průměrný den a graf dne se řídí vybraným dnem.",
+        "cons_part": "Tento report (po dvojicích výrobna–odběrné místo) spotřebu míst neobsahuje, jen nasdílenou energii. Pro spotřebu stáhněte z portálu EDC report celé skupiny.",
+        "cons_t_consumption": "Spotřeba členů",
+        "cons_t_per_day": "{x} kWh denně",
+        "cons_t_during": "z toho {pct} v době výroby",
+        "cons_t_shareable": "Nejvýš sdílitelné",
+        "cons_of_consumption": "spotřeby",
+        "cons_t_shared": "Nasdíleno (report)",
+        "cons_t_shared_sub": "{pct} z nejvýš sdílitelného",
+        "cons_tiles_note": "Nejvýš sdílitelné = v každé čtvrthodině menší z hodnot výroba a spotřeba zaškrtnutých míst. Přesná statická metoda ho rozdělí celé s jakýmikoli kladnými klíči, dnešní výpočet EDC obvykle méně.",
+        "cons_table_title": "Spotřeba podle odběrného místa",
+        "cons_col_consumption": "Spotřeba [kWh]",
+        "cons_col_share": "Podíl [%]",
+        "cons_col_daily": "Denně [kWh]",
+        "cons_col_coverable": "Pokrytelná výrobou [kWh]",
+        "cons_col_coverable_share": "Podíl na pokrytelné [%]",
+        "cons_col_peak": "Špička [kW]",
+        "cons_table_hint": "Pokrytelná výrobou = spotřeba, kterou by výroba pokryla, kdyby bylo místo ve skupině samo (v každé čtvrthodině menší z hodnot jeho spotřeba a výroba). Podíl na ní ukazuje, kdo dokáže výrobu využít, a může posloužit jako první návrh klíčů. Jak by klíče sdílely, ověříte na záložce Sdílení (přesná metoda s klíči zadanými v panelu).",
+        "cons_members_title": "Spotřeba podle odběrného místa",
+        "cons_coverable": "pokrytelná výrobou",
+        "cons_rest": "zbytek",
+        "cons_consumption": "Spotřeba",
+        "cons_production": "Výroba",
+        "cons_daily_title": "Denní spotřeba míst a výroba",
+        "cons_profile_title": "Průměrný den, {month}: spotřeba a výroba",
+        "cons_day_title": "Spotřeba a výroba {date}",
         "tab_sharing": "Sdílení",
         "tab_bill": "Vyúčtování",
         "tab_spot": "Sdílení vs. prodej na spotu",
@@ -952,6 +1010,20 @@ def method_title(key: str, n_producers: int, lang: str) -> str:
     if n_producers > 1 and f"{key}_pool" in STRINGS["en"]:
         return t(f"{key}_pool", lang).format(n=n_producers)
     return t(key, lang)
+
+
+_CS_MONTHS = ("leden", "únor", "březen", "duben", "květen", "červen", "červenec", "srpen",
+              "září", "říjen", "listopad", "prosinec")
+_DE_MONTHS = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+              "September", "Oktober", "November", "Dezember")
+_EN_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August",
+              "September", "October", "November", "December")
+
+
+def month_name(ts: pd.Timestamp, lang: str) -> str:
+    """The full month and year, e.g. "červen 2026" (nominative), "Juni 2026"."""
+    names = {"cs": _CS_MONTHS, "de": _DE_MONTHS}.get(lang, _EN_MONTHS)
+    return f"{names[ts.month - 1]} {ts.year}"
 
 
 def month_label(ts: pd.Timestamp, lang: str) -> str:

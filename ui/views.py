@@ -9,6 +9,7 @@ import numpy as np
 from dash import html
 
 from billing import BillResult, Billing
+from consumption import GroupTotals
 from edc_data import (
     SharingData, Summary, exact_gain, per_destination, summarize, with_overlap,
 )
@@ -124,6 +125,63 @@ def energy_tiles(data: SharingData, enabled: set[str], lang: str, *,
     ]
     note = t("kpi_note", lang) + (t("kpi_note_max", lang) if subset and exact is None else "")
     return tiles(items, note)
+
+
+def cons_tiles(g: GroupTotals, n_days: int, lang: str) -> list:
+    """The Consumption tab's tiles, for the ticked members: their consumption (per day,
+    and how much of it fell into the 15 min with production), the production, the most
+    the group can share (min(production, consumption) every 15 min) and what the report
+    shared of it."""
+    kwh = lambda x: _kwh(x, lang)  # noqa: E731
+    items = [tile(t("cons_t_consumption", lang), kwh(g.consumption),
+                  two_lines(t("cons_t_per_day", lang).format(
+                      x=fmt_num(g.consumption / max(n_days, 1), lang, 1)),
+                      t("cons_t_during", lang).format(pct=_share(g.during, g.consumption, lang))
+                      if g.during is not None else NBSP), BLUE)]
+    if g.production is not None:
+        items += [
+            tile(t("kpi_production", lang), kwh(g.production), two_lines(NBSP), GREEN),
+            tile(t("cons_t_shareable", lang), kwh(g.shareable),
+                 two_lines(f"{_share(g.shareable, g.production, lang)} {t('of_production', lang)}",
+                           f"{_share(g.shareable, g.consumption, lang)} "
+                           f"{t('cons_of_consumption', lang)}"), GREEN),
+            tile(t("cons_t_shared", lang), kwh(g.shared),
+                 two_lines(t("cons_t_shared_sub", lang).format(
+                     pct=_share(g.shared, g.shareable, lang))), GREEN),
+        ]
+    return tiles(items, t("cons_tiles_note", lang) if g.production is not None else None)
+
+
+def cons_table(data: SharingData, stats, enabled: set[str], names: dict, lang: str,
+               top=None, has_production: bool = True) -> list:
+    """Per member: consumption, its share, per day, the part the production could cover
+    if the member were alone and its share (a starting point for the keys), the peak.
+    Unticked rows are dimmed, Σ is over all (like the Sharing tab's table)."""
+    cmap = colour_map(data, top)
+    head = [_name_head(lang), t("cons_col_consumption", lang), t("cons_col_share", lang),
+            t("cons_col_daily", lang)]
+    if has_production:
+        head += [t("cons_col_coverable", lang), t("cons_col_coverable_share", lang)]
+    head += [t("cons_col_peak", lang)]
+    rows = []
+    for r in stats.itertuples():
+        cells = (name_cell(names[r.ean], r.ean, cmap[r.ean])
+                 + num(fmt_num(r.consumption, lang, 1)) + num(fmt_pct(r.share_pct, lang))
+                 + num(fmt_num(r.daily, lang, 1)))
+        if has_production:
+            cells += (num(fmt_num(r.coverable, lang, 1))
+                      + num(fmt_pct(r.coverable_pct, lang), True))
+        cells += num(fmt_num(r.peak_kw, lang, 1))
+        rows.append(("" if r.ean in enabled else "off", cells))
+    foot = (cell("<b>Σ</b>") + num(fmt_num(stats["consumption"].sum(), lang, 1), True)
+            + num(fmt_pct(100.0, lang), True)
+            + num(fmt_num(stats["daily"].sum(), lang, 1), True))
+    if has_production:
+        foot += (num(fmt_num(stats["coverable"].sum(), lang, 1), True)
+                 + num(fmt_pct(100.0, lang), True))
+    foot += cell("")
+    notes = [hint(t("cons_table_hint", lang))] if has_production else []
+    return [table(head, rows, foot), *notes]
 
 
 def bill_tiles(bill: Billing, lang: str) -> list:

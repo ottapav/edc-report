@@ -27,9 +27,10 @@ the billing by contribution (draft, Czech): <https://edc-report.uceeb.cvut.cz/cl
 > souhrny, denní a hodinové grafy, teplotní mapu a podíl, který „mohl být sdílen“.
 > Z reportu odhadne alokační klíče (přibližná statická metoda EDC s 1 nebo 5 koly, i pro velké skupiny).
 > Jedním tlačítkem přepočítá sdílení přesnou statickou metodou a porovná ji s dneškem.
+> Záložka Spotřeba ukáže spotřebu jednotlivých odběrných míst vedle výroby (pro nastavení klíčů).
 > Záložka Vyúčtování spočítá vyúčtování sdílené elektřiny podle přínosu (Shapleyho hodnota)
 > (zadáte ceny od prodejce a výkupní ceny výroben).
-> Třetí záložka ukáže, co by vyneslo prodávat celý přebytek na spotovém trhu (denní trh OTE)
+> Poslední záložka ukáže, co by vyneslo prodávat celý přebytek na spotovém trhu (denní trh OTE)
 > místo sdílení: ceny OTE se stáhnou samy, srovnání po členech, dnech a měsících.
 > Souhrn lze stáhnout jako Excel nebo vytisknout do PDF.
 > Rozhraní je v češtině i angličtině, se světlým i tmavým režimem.
@@ -160,7 +161,27 @@ the billing by contribution (draft, Czech): <https://edc-report.uceeb.cvut.cz/cl
     in 15-min steps.
   The columns of the EDC report and the exact method belong to the *Sharing* tab.
 
-**Sharing vs. selling on spot** (third tab; all report):
+**Consumption** (the first tab; all report; the part report has no consumption, the tab
+says so): how much and when each consumption point consumes, next to the production, to
+see who can use the production and how to set the keys. The *Sharing* tab stays the one
+opened after the upload.
+
+* **Tiles** (the ticked members): their consumption (per day, and how much of it fell into
+  the 15 min with production), the production, the **most that can be shared**
+  (`min(production, consumption)` in every 15 min: what the exact static method shares
+  with any positive keys) and what the report shared of it.
+* **Table** per member: consumption, its share, per day, **coverable by production**
+  (`Σ min(consumption, production)`: what the production would cover if the member were
+  alone in the group) and its share (a first proposal of the keys), the peak in kW.
+  Unticked rows dimmed, Σ over all (like the *Sharing* tab's table).
+* **Figures:** each member's consumption split into coverable and the rest; the daily
+  consumption stacked per member with the production as a line (click a day to select
+  it); the **average day** of the selected day's month and the **selected day**, per
+  15 min, 00:00–24:00, with the production. Large groups fold the rest into *Others*
+  with the same colours as the other tabs.
+* **Export:** the *Consumption* sheet (the tiles and the table).
+
+**Sharing vs. selling on spot** (the last tab; all report):
 
 * The question is who gets what. With sharing, the members pay the producers as the
   **billing by contribution** says (the Shapley value): a producer gets its shared

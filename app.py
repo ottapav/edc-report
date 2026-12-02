@@ -9,7 +9,7 @@ and are shown next to the report, card by card: the recompute with the exact sta
 (``billing.py``).
 
 Modules: :mod:`ui.layout` (the page), :mod:`ui.panel`, :mod:`ui.compute` and
-:mod:`ui.report` (callbacks), :mod:`store` and :mod:`jobs` (server state), :mod:`figures`.
+:mod:`ui.report`, :mod:`ui.consumption` (callbacks), :mod:`store` and :mod:`jobs` (server state), :mod:`figures`.
 
 Run:  python app.py            (http://127.0.0.1:8050)
       python app.py --host 0.0.0.0 --port 8050 --debug
@@ -32,6 +32,7 @@ import export
 import jobs
 import store
 import ui.compute
+import ui.consumption
 import ui.export
 import ui.panel
 import ui.report
@@ -39,7 +40,7 @@ import ui.spot
 from ui.layout import INDEX_STRING, layout
 
 #: importing a ui module registers its callbacks (``dash.callback``)
-CALLBACK_MODULES = (ui.panel, ui.compute, ui.report, ui.export, ui.spot)
+CALLBACK_MODULES = (ui.panel, ui.compute, ui.report, ui.export, ui.spot, ui.consumption)
 
 
 def code_version(root: Path = Path(__file__).parent) -> str:
