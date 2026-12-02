@@ -603,7 +603,8 @@ callbacks from both.
 | Server state | `config.py` | Settings from environment variables |
 | | `store.py` | Uploaded reports and their results (key estimate, recompute, billing, spot prices): newest `EDC_CACHE_MAX` and at most `EDC_CACHE_MB` kept, deleted after `EDC_REPORT_TTL_S` without use |
 | | `jobs.py` | Background computations: queue, child process, cancellation, progress; the spot prices are fetched without a CPU slot |
-| UI | `ui/layout.py` | The page and its three tabs; the computation cards come from one `job_card()` with ids `<kind>-btn`, `<kind>-progress`, … |
+| UI | `ui/layout.py` | The page and its four tabs; the computation cards come from one `job_card()` with ids `<kind>-btn`, `<kind>-progress`, … |
+| UI | `ui/consumption.py`, `consumption.py`, `figures/consumption.py` | The Consumption tab: callbacks, the numbers per member and of the group, its figures |
 | | `ui/members.py` | The members grid (tick, name, key, price) and reading what was typed in it |
 | | `ui/widgets.py`, `ui/views.py` | Tiles, facts, tables, result summaries (pure functions of the data) |
 | | `ui/panel.py` | Callbacks: labels (one table of id, property and string), theme, upload, grid buttons |
