@@ -1,7 +1,7 @@
 """The figures of the Consumption tab (kWh): how much and when the members consume,
 next to the production.
 
-* each member's consumption, the part the production could cover and the rest
+* total consumption per destination, drawn like the Sharing tab's energy by flow
                                                      (:func:`fig_cons_members`)
 * daily consumption per member and the production   (:func:`fig_cons_daily`)
 * the average day of a month, per 15 min            (:func:`fig_cons_profile`)
@@ -21,7 +21,7 @@ from i18n import fmt_num, month_name, t
 
 from .base import (
     OTHER, OTHER_COLOUR, THEMES, _legend_below, area, colour_map, daily_layout, date_text,
-    day_slice, figure, no_data,
+    day_slice, figure, hbars, no_data,
 )
 
 UNIT = "kWh"
@@ -33,6 +33,14 @@ def _label(key: str, names: dict[str, str], lang: str, n_rest: int) -> str:
     return t("others", lang).format(n=n_rest) if key == OTHER else names.get(key, key)
 
 
+def production_name(data: SharingData, names: dict[str, str], lang: str) -> str:
+    """The production's label, as in the Sharing tab: the producer's name, or "Production"
+    for several producers together."""
+    if len(data.source_eans) == 1:
+        return names.get(data.source_eans[0], t("source", lang))
+    return t("source", lang)
+
+
 def _members(fig: go.Figure, frame: pd.DataFrame, x, data: SharingData, names: dict,
              lang: str, th: dict, top, n_rest: int) -> None:
     """The members as stacked areas."""
@@ -42,47 +50,74 @@ def _members(fig: go.Figure, frame: pd.DataFrame, x, data: SharingData, names: d
              cmap.get(col, OTHER_COLOUR), th, UNIT)
 
 
-def _production(fig: go.Figure, x, y, lang: str, th: dict) -> None:
+def _production(fig: go.Figure, x, y, name: str, th: dict) -> None:
     """The production as a line over the stacked consumption: where it is above the
-    stack, there was more production than the members consumed."""
-    # the dark ink of the producers' green: a member's area may be green too (tab10)
-    fig.add_scatter(x=x, y=y, mode="lines", name=t("cons_production", lang),
-                    hovertemplate="%{y:,.2f} " + UNIT,
+    stack, there was more production than the members consumed. The dark ink of the
+    producers' green: a member's area may be green too (tab10)."""
+    fig.add_scatter(x=x, y=y, mode="lines", name=name, hovertemplate="%{y:,.2f} " + UNIT,
                     line=dict(color=th["source_ink"], width=2.4))
 
 
-def fig_cons_members(stats: pd.DataFrame, enabled: set[str], names: dict[str, str], *,
+def _two(a: float, b: float, what: str, lang: str) -> str:
+    """Bar label like the Sharing tab's: "a + b (what) kWh", or "a kWh"."""
+    if b > 0.05:
+        return f"{fmt_num(a, lang, 1)} + {fmt_num(b, lang, 1)} ({what}) {UNIT}"
+    return f"{fmt_num(a, lang, 1)} {UNIT}"
+
+
+def fig_cons_members(stats: pd.DataFrame, totals, data: SharingData,
+                     groups: list[tuple[str, list[str]]], names: dict[str, str], *,
                      lang: str = "cs", th: dict | None = None,
-                     has_production: bool = True) -> go.Figure:
-    """Horizontal bars, one per ticked member (the biggest on top): the consumption the
-    production could cover if the member were alone in the group, and the rest."""
+                     top: tuple[str, ...] | None = None) -> go.Figure:
+    """Stacked horizontal bars drawn like the Sharing tab's "total energy by flow",
+    bottom to top: the ticked destinations ascending by consumption (the part the
+    production could cover if the destination were alone, in its colour | the rest),
+    the production (the most the group can share | above the consumption), a gap, the
+    total consumption (the most the group can share | the rest). ``groups`` from
+    :func:`figures.base.member_groups` (the rest of a large group folded), ``totals``
+    from :func:`consumption.group_totals`."""
     th = th or THEMES["light"]
-    rows = stats[stats["ean"].isin(enabled)].sort_values("consumption")
-    height = 140 + 34 * max(len(rows), 1)
-    fig = figure(t("cons_members_title", lang), lang, min(height, 1400), th)
-    if rows.empty or rows["consumption"].sum() <= 0:
+    fig = figure(t("cons_members_title", lang), lang, 420, th)
+    by = stats.set_index("ean")
+    cmap = colour_map(data, top)
+    n_rest = next((len(e) for k, e in groups if k == OTHER), 0)
+    have_prod = totals.production is not None
+    lab_cov, lab_rest = t("cons_coverable", lang), t("cons_rest", lang)
+    members = []
+    for key, eans in groups:
+        cons = float(by.loc[eans, "consumption"].sum())
+        cov = float(by.loc[eans, "coverable"].sum()) if have_prod else cons
+        members.append((cons, key, cov))
+    if not members or sum(m[0] for m in members) <= 0:
         return no_data(fig, lang, th)
-    labels = [names.get(e, e) for e in rows["ean"]]
-    if has_production:
-        cover = rows["coverable"].fillna(0).to_numpy()
-        rest = rows["consumption"].to_numpy() - cover
-        parts = [(cover, t("cons_coverable", lang), th["source"]),
-                 (rest, t("cons_rest", lang), th["unmet"])]
-    else:
-        parts = [(rows["consumption"].to_numpy(), t("cons_consumption", lang), th["members"])]
-    for vals, name, colour in parts:
-        fig.add_bar(y=labels, x=vals, orientation="h", name=name, marker_color=colour,
-                    hovertemplate="%{x:,.1f} " + UNIT + "<extra>" + name + "</extra>")
-    totals = rows["consumption"].to_numpy()
-    fig.add_scatter(y=labels, x=totals, mode="text", showlegend=False, hoverinfo="skip",
-                    text=[f"  {fmt_num(v, lang, 0)} {UNIT}" for v in totals],
-                    textposition="middle right", textfont=dict(size=11, color=th["muted"]))
-    fig.update_layout(barmode="stack", bargap=0.3, hovermode="y unified",
-                      xaxis=dict(title=f"{t('cons_consumption', lang)} [{UNIT}]",
-                                 showgrid=True, range=[0, float(totals.max()) * 1.18]),
-                      yaxis=dict(automargin=True),
-                      legend={**_legend_below(-0.06 * 600 / height), "traceorder": "normal"})
-    return fig
+    rows: list[dict | None] = []
+    for cons, key, cov in sorted(members, key=lambda m: m[0]):
+        rest = max(cons - cov, 0.0)
+        rows.append(dict(label=_label(key, names, lang, n_rest), summary=False,
+                         text=_two(cov, rest, lab_rest, lang) if have_prod
+                         else _two(cons, 0.0, "", lang),
+                         segs=[(cov, cmap.get(key, OTHER_COLOUR), lab_cov if have_prod
+                                else t("col_consumption", lang)),
+                               (rest, th["unmet"], lab_rest)]))
+    if have_prod:
+        share, excess = totals.shareable, max(totals.production - totals.shareable, 0.0)
+        rows.append(dict(label=production_name(data, names, lang), summary=False,
+                         text=_two(share, excess, t("cons_excess", lang), lang),
+                         segs=[(share, th["source"], t("cons_t_shareable", lang)),
+                               (excess, th["unshared"], t("cons_excess", lang))]))
+    if len(rows) > 1:
+        rows.append(None)                                   # visual gap
+        share = totals.shareable if have_prod else totals.consumption
+        rest = max(totals.consumption - share, 0.0)
+        rows.append(dict(label=t("total_destination", lang), summary=True,
+                         text=_two(share, rest, lab_rest, lang),
+                         segs=[(share, th["total"], t("cons_t_shareable", lang)
+                                if have_prod else t("col_consumption", lang)),
+                               (rest, th["unmet"], lab_rest)]))
+    slots = [dict(name=lab_cov), dict(name=f"{lab_rest} / {t('cons_excess', lang)}")]
+    return hbars(fig, rows, slots, th=th, unit=UNIT,
+                 hover_decimals=1, xtitle=t("cons_xlabel", lang), xpad=1.35,
+                 inside_above=0.55)
 
 
 def fig_cons_daily(frame: pd.DataFrame, prod: pd.Series | None, data: SharingData,
@@ -99,7 +134,7 @@ def fig_cons_daily(frame: pd.DataFrame, prod: pd.Series | None, data: SharingDat
     _members(fig, daily, daily.index, data, names, lang, th, top, n_rest)
     if prod is not None:
         p = prod.resample("D").sum()
-        _production(fig, p.index, p.to_numpy(), lang, th)
+        _production(fig, p.index, p.to_numpy(), production_name(data, names, lang), th)
     return daily_layout(fig, daily.index, t("daily_ylabel", lang), sel_day, lang, th)
 
 
@@ -129,7 +164,7 @@ def fig_cons_profile(profile: pd.DataFrame, prod_profile: pd.Series | None,
     peak = float(profile.sum(axis=1).max())
     if prod_profile is not None and not prod_profile.empty:
         _production(fig, _DAY0 + pd.to_timedelta(prod_profile.index, unit="min"),
-                    prod_profile.to_numpy(), lang, th)
+                    prod_profile.to_numpy(), production_name(data, names, lang), th)
         peak = max(peak, float(prod_profile.max()))
     _day_axis(fig, _DAY0, t("intraday_ylabel", lang), peak if peak > 0 else 1.0)
     return fig
@@ -151,7 +186,7 @@ def fig_cons_day(frame: pd.DataFrame, prod: pd.Series | None, data: SharingData,
     peak = float(day_df.sum(axis=1).max())
     if prod is not None:
         p = day_slice(prod.to_frame("p"), str(day_ts.date()))[1]["p"]
-        _production(fig, p.index, p.to_numpy(), lang, th)
+        _production(fig, p.index, p.to_numpy(), production_name(data, names, lang), th)
         peak = max(peak, float(p.max()) if len(p) else 0.0)
     _day_axis(fig, day_ts, t("intraday_ylabel", lang), peak if peak > 0 else 1.0)
     return fig

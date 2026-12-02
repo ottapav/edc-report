@@ -90,13 +90,16 @@ def test_figures(group):
     names = {e: f"M{i}" for i, e in enumerate(data.dest_eans)}
     stats = C.per_member(data)
     th = figures.theme("light")
-    bars = figures.fig_cons_members(stats, set(data.dest_eans[:3]), names, th=th)
-    assert len(bars.data[0].y) == 3                       # only the ticked members
-    assert bars.data[0].x.sum() == pytest.approx(stats["coverable"][:3].sum())
+    ticked = set(data.dest_eans[:3])
+    bars = figures.fig_cons_members(stats, C.group_totals(data, ticked), data,
+                                    member_groups(data, ticked, None), names, th=th)
+    labels = [c[0] for c in bars.data[0].customdata]      # the ticked members, the production,
+    assert sum(names[e] in labels for e in ticked) == 3   # and the total, bottom to top
+    assert len(labels) == 5
     frame = C.member_frame(data, member_groups(data, set(data.dest_eans), None))
     prod = C.production(data)
     daily = figures.fig_cons_daily(frame, prod, data, names, th=th)
-    assert [tr.name for tr in daily.data][-1] == t("cons_production", "cs")
+    assert [tr.name for tr in daily.data][-1] == figures.consumption.production_name(data, names, "cs")
     assert len(daily.data) == len(data.dest_eans) + 1
     month = C.month_of(data, None)
     prof = figures.fig_cons_profile(C.day_profile(frame, month),
@@ -132,7 +135,7 @@ def test_tab_callbacks(entry_key, group):
     # a tick off changes the tiles and the figures
     off = ui_cons.render_consumption(entry_key, [{"ean": data.dest_eans[0]}], None, None,
                                      "en", "light", rows, [], None)
-    assert len(off["bars"].data[0].y) == 1
+    assert len(off["bars"].data[0].y) == 3              # the member, the production, the total
 
 
 def test_part_report_says_there_is_no_consumption():
@@ -153,7 +156,7 @@ def test_tiles_and_table_texts(group):
     data = group[3]
     g = C.group_totals(data, set(data.dest_eans))
     text = str(views.cons_tiles(g, 40, "cs"))
-    assert t("cons_t_shareable", "cs") in text and t("cons_t_shared", "cs") in text
+    assert t("cons_t_shareable", "cs") in text and t("kpi_shared", "cs") in text
     names = {e: f"M{i}" for i, e in enumerate(data.dest_eans)}
     tbl = views.cons_table(data, C.per_member(data), set(data.dest_eans[:1]), names, "de")
     assert 'class="off"' in str(tbl[0].children)          # the unticked rows dimmed

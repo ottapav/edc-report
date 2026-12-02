@@ -57,8 +57,9 @@ def render_consumption(key, selected, changed, src_changed, lang, theme_name, ro
     has_prod = C.production(data) is not None
     frame, n_rest = _frame(s)
     n_days = int(data.frame.index.normalize().nunique())
-    bars = fig_cons_members(stats, s.enabled, s.names, lang=lang, th=s.th,
-                            has_production=has_prod)
+    bars = fig_cons_members(stats, C.group_totals(data, s.enabled), data,
+                            member_groups(data, s.enabled, s.top), s.names, lang=lang, th=s.th,
+                            top=s.top)
     daily = fig_cons_daily(frame, C.production(data), data, s.names, n_rest=n_rest,
                            sel_day=_day(sel_day), **s.opts)
     return dict(body={}, empty=[],

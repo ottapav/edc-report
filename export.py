@@ -325,16 +325,16 @@ def consumption_tables(data: SharingData, enabled: set[str], names: dict, lang: 
         return []
     g = C.group_totals(data, enabled)
     has_prod = g.production is not None
-    tot = [[t("cons_t_consumption", lang), g.consumption, "kWh"]]
+    tot = [[t("kpi_consumption", lang), g.consumption, "kWh"]]
     if has_prod:
         tot += [[t("kpi_production", lang), g.production, "kWh"],
                 [t("cons_t_shareable", lang), g.shareable, "kWh"],
-                [t("cons_t_shared", lang), g.shared, "kWh"]]
+                [t("kpi_shared", lang), g.shared, "kWh"]]
     totals = Table([t("x_item", lang), t("x_value", lang), t("x_unit", lang)], tot,
                    [None, KWH, None], title=t("cons_title", lang))
     stats = C.per_member(data)
     head = [t("col_name", lang), t("col_ean", lang), t("x_included", lang),
-            t("cons_col_consumption", lang), t("cons_col_share", lang),
+            t("col_consumption", lang), t("cons_col_share", lang),
             t("cons_col_daily", lang)]
     fmts: list[str | None] = [None, None, None, KWH, PCT, KWH]
     if has_prod:

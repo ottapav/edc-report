@@ -237,7 +237,7 @@ def test_consumption_sheet_matches_the_tab(entry_key):
     ws = _book(entry)[t("x_sheet_consumption", "cs")]
     g = C.group_totals(data, set(data.dest_eans))
     assert _row(ws, t("cons_t_shareable", "cs"))[1] == pytest.approx(g.shareable)
-    assert _row(ws, t("cons_t_shared", "cs"))[1] == pytest.approx(g.shared)
+    assert _row(ws, t("kpi_shared", "cs"))[1] == pytest.approx(g.shared)
     stats = C.per_member(data)
     sigma = _row(ws, "Σ")
     assert sigma[3] == pytest.approx(stats["consumption"].sum())

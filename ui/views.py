@@ -128,37 +128,44 @@ def energy_tiles(data: SharingData, enabled: set[str], lang: str, *,
 
 
 def cons_tiles(g: GroupTotals, n_days: int, lang: str) -> list:
-    """The Consumption tab's tiles, for the ticked members: their consumption (per day,
-    and how much of it fell into the 15 min with production), the production, the most
-    the group can share (min(production, consumption) every 15 min) and what the report
-    shared of it."""
+    """The Consumption tab's tiles, for the ticked destinations, in the order of the
+    Sharing tab's tiles (production first, consumption last; the same labels, dots and
+    first sub-line for the same numbers): the production, the shared energy, the most the
+    group can share (min(production, consumption) every 15 min), the consumption (per day,
+    and how much of it fell into the 15 min with production)."""
     kwh = lambda x: _kwh(x, lang)  # noqa: E731
-    items = [tile(t("cons_t_consumption", lang), kwh(g.consumption),
-                  two_lines(t("cons_t_per_day", lang).format(
-                      x=fmt_num(g.consumption / max(n_days, 1), lang, 1)),
-                      t("cons_t_during", lang).format(pct=_share(g.during, g.consumption, lang))
-                      if g.during is not None else NBSP), BLUE)]
-    if g.production is not None:
-        items += [
-            tile(t("kpi_production", lang), kwh(g.production), two_lines(NBSP), GREEN),
-            tile(t("cons_t_shareable", lang), kwh(g.shareable),
-                 two_lines(f"{_share(g.shareable, g.production, lang)} {t('of_production', lang)}",
-                           f"{_share(g.shareable, g.consumption, lang)} "
-                           f"{t('cons_of_consumption', lang)}"), GREEN),
-            tile(t("cons_t_shared", lang), kwh(g.shared),
-                 two_lines(t("cons_t_shared_sub", lang).format(
-                     pct=_share(g.shared, g.shareable, lang))), GREEN),
-        ]
-    return tiles(items, t("cons_tiles_note", lang) if g.production is not None else None)
+    of_prod = lambda x: f"{_share(x, g.production, lang)} {t('of_production', lang)}"  # noqa: E731
+    consumption = tile(
+        t("kpi_consumption", lang), kwh(g.consumption),
+        two_lines(t("cons_t_per_day", lang).format(
+            x=fmt_num(g.consumption / max(n_days, 1), lang, 1)),
+            t("cons_t_during", lang).format(pct=_share(g.during, g.consumption, lang))
+            if g.during is not None else NBSP), None)
+    if g.production is None:
+        return tiles([tile(t("kpi_shared", lang), kwh(g.shared), two_lines(NBSP), GREEN),
+                      consumption])
+    items = [
+        tile(t("kpi_production", lang), kwh(g.production), two_lines(NBSP), GREEN),
+        tile(t("kpi_shared", lang), kwh(g.shared),
+             two_lines(of_prod(g.shared), t("cons_t_shared_sub", lang).format(
+                 pct=_share(g.shared, g.shareable, lang))), GREEN),
+        tile(t("cons_t_shareable", lang), kwh(g.shareable),
+             two_lines(of_prod(g.shareable),
+                       f"{_share(g.shareable, g.consumption, lang)} {t('of_consumption', lang)}"),
+             GREEN),
+        consumption,
+    ]
+    return tiles(items, t("cons_tiles_note", lang))
 
 
 def cons_table(data: SharingData, stats, enabled: set[str], names: dict, lang: str,
                top=None, has_production: bool = True) -> list:
-    """Per member: consumption, its share, per day, the part the production could cover
-    if the member were alone and its share (a starting point for the keys), the peak.
-    Unticked rows are dimmed, Σ is over all (like the Sharing tab's table)."""
+    """Per destination, like the Sharing tab's table (its title, the same column names
+    for the same numbers, percent columns without a unit): consumption, its share, per
+    day, the part the production could cover if the destination were alone and its share
+    (a starting point for the keys), the peak. Unticked rows dimmed, Σ over all."""
     cmap = colour_map(data, top)
-    head = [_name_head(lang), t("cons_col_consumption", lang), t("cons_col_share", lang),
+    head = [_name_head(lang), t("col_consumption", lang), t("cons_col_share", lang),
             t("cons_col_daily", lang)]
     if has_production:
         head += [t("cons_col_coverable", lang), t("cons_col_coverable_share", lang)]
@@ -170,7 +177,7 @@ def cons_table(data: SharingData, stats, enabled: set[str], names: dict, lang: s
                  + num(fmt_num(r.daily, lang, 1)))
         if has_production:
             cells += (num(fmt_num(r.coverable, lang, 1))
-                      + num(fmt_pct(r.coverable_pct, lang), True))
+                      + num(fmt_pct(r.coverable_pct, lang)))
         cells += num(fmt_num(r.peak_kw, lang, 1))
         rows.append(("" if r.ean in enabled else "off", cells))
     foot = (cell("<b>Σ</b>") + num(fmt_num(stats["consumption"].sum(), lang, 1), True)
