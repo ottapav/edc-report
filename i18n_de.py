@@ -189,7 +189,7 @@ STRINGS: dict[str, str] = {
     "price_col_tip": "Lieferantenpreis dieses Mitglieds [CZK/kWh], Energie ohne Netzentgelte; leer = Grundpreis des Lieferanten",
     "bill_title": "Abrechnung des geteilten Stroms nach Beitrag (Vorschlag)",
     "bill_desc": "Teilt den Nutzen der Teilung fair zwischen Erzeugern und Mitgliedern auf, danach, was jeder zur Gruppe beiträgt (Shapley-Wert). Der Lieferantenpreis ist der Energiepreis ohne Netzentgelt; einen abweichenden Preis eines Mitglieds oder einer Erzeugungsanlage in die Spalte Preis bzw. Einsp. im linken Bereich eintragen.",
-    "bill_legal": "Sie ist ein Preisvorschlag für den Teilungsvertrag; eine Zahlung über den Kosten der Erzeugung kann als Gewerbe gelten und eine Erzeugungslizenz des ERÚ erfordern.",
+    "bill_legal": "Sie ist ein Preisvorschlag für den Teilungsvertrag. Der Einspeisepreis sind nicht die Erzeugungskosten plus Marge: Es ist das Einkommen, auf das der Erzeuger durch das Teilen verzichtet, weil er den Strom nicht ins Netz verkauft, und er bildet die Untergrenze seines Einkommens. Dazu erhält der Erzeuger seinen Anteil an der Einsparung. Das gesamte Einkommen des Erzeugers je kWh ist also der Einspeisepreis plus der Anteil. Ein Erzeuger ohne Lizenz sollte mit dem Gesamteinkommen je kWh höchstens bei den Erzeugungskosten bleiben, denn eine Zahlung darüber kann als Gewerbe gelten und eine Erzeugungslizenz des ERÚ erfordern.",
     "bill_prices_one": "Lieferantenpreis {price} für alle Mitglieder, Einspeisepreis {feed}.",
     "bill_monthly_title": "Anteil des Erzeugers am Nutzen nach Monat",
     "bill_monthly_title_n": "Anteil der Erzeuger am Nutzen nach Monat",
