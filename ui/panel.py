@@ -59,7 +59,11 @@ LABELS = [
     ("lbl-cost", "children", "cost_lbl"),
     ("pair-title", "children", "pair_title"),
     ("pair-hint", "children", "pair_hint"),
-    # tabs, spot tab
+    # tabs, consumption tab, spot tab
+    ("tab-consumption", "label", "tab_consumption"),
+    ("cons-title", "children", "cons_title"),
+    ("cons-desc", "children", "cons_desc"),
+    ("cons-table-title", "children", "cons_table_title"),
     ("tab-sharing", "label", "tab_sharing"),
     ("tab-bill", "label", "tab_bill"),
     ("tab-spot", "label", "tab_spot"),

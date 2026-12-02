@@ -37,7 +37,8 @@ clientside_callback(
     function(tab) {
         const show = {}, hide = {display: 'none'};
         const on = name => tab === name ? show : hide;
-        return [on('sharing'), on('bill'), on('sharing'), on('spot'), on('sharing')];
+        return [on('sharing'), on('bill'), on('sharing'), on('spot'), on('sharing'),
+                on('consumption')];
     }
     """,
     Output("pane-sharing", "style"),
@@ -45,6 +46,7 @@ clientside_callback(
     Output("pane-columns", "style"),
     Output("pane-spot", "style"),
     Output("panel-display", "style"),
+    Output("pane-consumption", "style"),
     Input("tabs", "value"),
 )
 

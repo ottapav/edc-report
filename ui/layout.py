@@ -1,7 +1,8 @@
 """The page: top bar, upload, the side panel and the report.
 
-The report has three tabs next to the panel. **Sharing**: the report's facts and the
-card of the exact static method; **Billing**: the card of the billing by contribution
+The report has four tabs next to the panel. **Consumption**: how much and when each
+member consumes, next to the production (:mod:`ui.consumption`). **Sharing**: the
+report's facts and the card of the exact static method; **Billing**: the card of the billing by contribution
 (:func:`job_card` both). The two tabs share two columns: the EDC report on the left, the
 tab's computation on the right (the exact method, or the billing). Paired cards of the
 two columns share CSS grid rows (see ``.compare.dual`` in ``assets/style.css``). **Spot
@@ -29,7 +30,7 @@ GRAPH_CONFIG = {
 #: the computations with a card, a progress bar and a result revision counter
 JOB_KINDS = ("exact", "bill", "spot")
 #: the tabs of the report
-TABS = ("sharing", "bill", "spot")
+TABS = ("consumption", "sharing", "bill", "spot")
 #: the figures of the spot tab
 SPOT_FIGURES = ("parties", "mix", "members", "daily", "hourly", "monthly")
 #: figures that appear in both columns, in row order; "fig-<name>" left, "fig-<name>-b" right
@@ -241,6 +242,28 @@ def _spot_pane() -> html.Div:
     ])
 
 
+def _consumption_pane() -> html.Div:
+    """The consumption tab: what it is for (or why the report has nothing for it), the
+    tiles and the table, the members' bars, the daily consumption, the average day of
+    the selected day's month and the selected day."""
+    return html.Div(id="pane-consumption", className="pane", style={"display": "none"},
+                    children=[
+        html.Section(className="card", children=[
+            html.H2(id="cons-title"), html.P(id="cons-desc", className="hint"),
+            html.Div(id="cons-empty")]),
+        html.Div(id="cons-body", className="cons-body", style={"display": "none"}, children=[
+            html.Section(className="card tiles-card", children=html.Div(id="cons-tiles")),
+            html.Section(className="card table-card", children=[
+                html.H2(id="cons-table-title"),
+                html.Div(id="cons-table", className="table-wrap")]),
+            _graph("fig-cons-members", "cons-members-card"),
+            _graph("fig-cons-daily", "cons-daily-card daily-card"),
+            _graph("fig-cons-profile", "cons-profile-card"),
+            _graph("fig-cons-day", "cons-day-card"),
+        ]),
+    ])
+
+
 def _tabs() -> dcc.Tabs:
     return dcc.Tabs(id="tabs", value="sharing", className="tabs", parent_className="tabs-parent",
                     content_className="tabs-content", children=[
@@ -253,6 +276,7 @@ def _report() -> html.Div:
         _panel(),
         html.Main(className="main", children=[
             _tabs(),
+            _consumption_pane(),
             html.Div(id="pane-sharing", className="pane", children=_sharing_pane()),
             html.Div(id="pane-bill", className="pane", style={"display": "none"},
                      children=_bill_pane()),

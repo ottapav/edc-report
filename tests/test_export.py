@@ -59,8 +59,8 @@ def test_report_only_has_summary_destinations_and_daily(entry_key):
     key, _ = entry_key
     entry = store.get(key)
     wb = _book(entry)
-    assert wb.sheetnames == [t("x_sheet_summary", "cs"), t("x_sheet_members", "cs"),
-                             t("x_sheet_daily", "cs")]
+    assert wb.sheetnames == [t("x_sheet_summary", "cs"), t("x_sheet_consumption", "cs"),
+                             t("x_sheet_members", "cs"), t("x_sheet_daily", "cs")]
     s = core.summarize(entry.data, set(entry.data.dest_eans))
     summary = wb[t("x_sheet_summary", "cs")]
     assert _row(summary, t("kpi_production", "cs"))[1] == pytest.approx(s.production, abs=0.01)
@@ -108,7 +108,7 @@ def test_exact_billing_and_fit_add_their_sheets(entry_key):
     enabled = set(data.dest_eans[1:])
     wb = _book(entry, enabled, group="0000018947")
     assert wb.sheetnames == [t(f"x_sheet_{s}", "cs") for s in
-                             ("summary", "members", "compare", "bill", "daily")]
+                             ("summary", "consumption", "members", "compare", "bill", "daily")]
     summary = wb[t("x_sheet_summary", "cs")]
     loss = recompute.grid_loss(data, entry.exact.data, enabled)
     assert _row(summary, t("x_loss_kwh", "cs"))[1] == pytest.approx(loss.lost, abs=0.01)
@@ -226,3 +226,19 @@ def test_an_outdated_billing_says_so_in_the_export(entry_key):
     assert warned(rows, 1.0) == [True, True]                   # the feed-in price changed
     page = compute.bill_result(1, key, "cs", 1.0, None, None, None, rows, [])["stale"]
     assert page                                               # the page says it too
+
+
+def test_consumption_sheet_matches_the_tab(entry_key):
+    """The Consumption sheet: the tab's tiles and its table, the same numbers."""
+    import consumption as C
+    key, _ = entry_key
+    entry = store.get(key)
+    data = entry.data
+    ws = _book(entry)[t("x_sheet_consumption", "cs")]
+    g = C.group_totals(data, set(data.dest_eans))
+    assert _row(ws, t("cons_t_shareable", "cs"))[1] == pytest.approx(g.shareable)
+    assert _row(ws, t("kpi_shared", "cs"))[1] == pytest.approx(g.shared)
+    stats = C.per_member(data)
+    sigma = _row(ws, "Σ")
+    assert sigma[3] == pytest.approx(stats["consumption"].sum())
+    assert sigma[6] == pytest.approx(stats["coverable"].sum())

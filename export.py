@@ -5,6 +5,7 @@ current selection: the ticked members, the names typed in the grids, the languag
 whatever has been computed (key estimate, exact recompute, billing). One sheet per
 table:
 
+* consumption (all report): the Consumption tab's tiles and its table per member;
 * summary: facts of the report, the energy tiles (next to the exact method when it has
   been recomputed), the sharing error, the billing totals and the key estimate;
 * destinations: the per-destination table of the EDC report;
@@ -31,6 +32,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+import consumption as C
 from edc_data import (
     KEY_OTHERS, SharingData, Summary, aggregate_grid_flows, exact_gain, filter_dests,
     per_destination, summarize, with_overlap,
@@ -315,6 +317,48 @@ def fit_table(entry, lang: str) -> Table:
                  [None, None, None], title=t("fit_title", lang))
 
 
+def consumption_tables(data: SharingData, enabled: set[str], names: dict, lang: str,
+                       full_ean: bool) -> list[Table]:
+    """The Consumption tab: its tiles (the ticked members) and its table (all members,
+    Σ over all, as on the page); nothing for the part report (no consumption in it)."""
+    if not C.has_consumption(data):
+        return []
+    g = C.group_totals(data, enabled)
+    has_prod = g.production is not None
+    tot = [[t("kpi_consumption", lang), g.consumption, "kWh"]]
+    if has_prod:
+        tot += [[t("kpi_production", lang), g.production, "kWh"],
+                [t("cons_t_shareable", lang), g.shareable, "kWh"],
+                [t("kpi_shared", lang), g.shared, "kWh"]]
+    totals = Table([t("x_item", lang), t("x_value", lang), t("x_unit", lang)], tot,
+                   [None, KWH, None], title=t("cons_title", lang))
+    stats = C.per_member(data)
+    head = [t("col_name", lang), t("col_ean", lang), t("x_included", lang),
+            t("col_consumption", lang), t("cons_col_share", lang),
+            t("cons_col_daily", lang)]
+    fmts: list[str | None] = [None, None, None, KWH, PCT, KWH]
+    if has_prod:
+        head += [t("cons_col_coverable", lang), t("cons_col_coverable_share", lang)]
+        fmts += [KWH, PCT]
+    head += [t("cons_col_peak", lang)]
+    fmts += [KW]
+    rows = []
+    for r in stats.itertuples():
+        row = [names.get(r.ean, r.ean), ean_label(r.ean, full_ean), _yes(r.ean in enabled, lang),
+               float(r.consumption), float(r.share_pct), float(r.daily)]
+        if has_prod:
+            row += [float(r.coverable), float(r.coverable_pct)]
+        rows.append(row + [float(r.peak_kw)])
+    foot = ["Σ", None, None, float(stats["consumption"].sum()), 100.0,
+            float(stats["daily"].sum())]
+    if has_prod:
+        foot += [float(stats["coverable"].sum()), 100.0]
+    rows.append(foot + [None])
+    return [totals, Table(head, rows, fmts, title=t("cons_table_title", lang),
+                          bold={len(rows) - 1},
+                          note=t("cons_table_hint", lang) if has_prod else None)]
+
+
 def members_table(data: SharingData, enabled: set[str], names: dict, lang: str,
                   full_ean: bool) -> Table:
     """The per-destination table of the page; Σ over all members, as there."""
@@ -588,9 +632,12 @@ def sheets(entry, enabled: set[str], names: dict, lang: str, *, group: str = "",
         summary.append(bill_totals_table(entry, lang, bill_stale))
     if entry.fit is not None:
         summary.append(fit_table(entry, lang))
-    out = [Sheet(t("x_sheet_summary", lang), summary),
-           Sheet(t("x_sheet_members", lang), [members_table(data, enabled, names, lang,
-                                                            full_ean)])]
+    out = [Sheet(t("x_sheet_summary", lang), summary)]
+    cons = consumption_tables(data, enabled, names, lang, full_ean)
+    if cons:
+        out.append(Sheet(t("x_sheet_consumption", lang), cons))
+    out.append(Sheet(t("x_sheet_members", lang), [members_table(data, enabled, names, lang,
+                                                                full_ean)]))
     if entry.exact is not None:
         out.append(Sheet(t("x_sheet_compare", lang),
                          [compare_table(entry, enabled, names, lang, full_ean)]))

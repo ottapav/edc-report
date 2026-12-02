@@ -229,6 +229,7 @@ def _day(value) -> str | None:
     Input(fig_id("daily", "b"), "clickData"),
     Input(spot_fig_id("daily"), "clickData"),
     Input("fig-bill-daily", "clickData"),
+    Input("fig-cons-daily", "clickData"),
     Input("btn-prev-day", "n_clicks"),
     Input("btn-next-day", "n_clicks"),
     State("day-picker", "date"),
@@ -236,10 +237,12 @@ def _day(value) -> str | None:
     State("day-picker", "max_date_allowed"),
     prevent_initial_call=True,
 )
-def select_day(click_a, click_b, click_spot, click_bill, _prev, _next, current, lo, hi):
+def select_day(click_a, click_b, click_spot, click_bill, click_cons, _prev, _next, current,
+               lo, hi):
     trig = ctx.triggered_id
     clicks = {fig_id("daily", "a"): click_a, fig_id("daily", "b"): click_b,
-              spot_fig_id("daily"): click_spot, "fig-bill-daily": click_bill}
+              spot_fig_id("daily"): click_spot, "fig-bill-daily": click_bill,
+              "fig-cons-daily": click_cons}
     if trig in clicks:
         click = clicks[trig]
         if not click or not click.get("points"):
@@ -260,7 +263,7 @@ def select_day(click_a, click_b, click_spot, click_bill, _prev, _next, current, 
 # daily figure has not been drawn yet.
 clientside_callback(
     """
-    function(day, figA, figB, figBill) {
+    function(day, figA, figB, figBill, figCons) {
         const nu = window.dash_clientside.no_update;
         function mark(fig) {
             if (!day || !fig || !fig.data || !fig.data.length) { return nu; }
@@ -271,16 +274,18 @@ clientside_callback(
                        width: 1.5, dash: 'dash'}, layer: 'above'}]});
             return Object.assign({}, fig, {layout: layout});
         }
-        return [mark(figA), mark(figB), mark(figBill)];
+        return [mark(figA), mark(figB), mark(figBill), mark(figCons)];
     }
     """,
     Output(fig_id("daily", "a"), "figure", allow_duplicate=True),
     Output(fig_id("daily", "b"), "figure", allow_duplicate=True),
     Output("fig-bill-daily", "figure", allow_duplicate=True),
+    Output("fig-cons-daily", "figure", allow_duplicate=True),
     Input("day-picker", "date"),
     State(fig_id("daily", "a"), "figure"),
     State(fig_id("daily", "b"), "figure"),
     State("fig-bill-daily", "figure"),
+    State("fig-cons-daily", "figure"),
     prevent_initial_call=True,
 )
 
