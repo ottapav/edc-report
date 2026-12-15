@@ -18,7 +18,8 @@ Vyúčtování se počítá se stejnými cenami jako příklady: 4 Kč/kWh od pr
 
 Čísla příkladů (Dana, Emil, Filip; tabulky 1 a 2; záporná platba) spočítá funkce aplikace
 `billing.compute_shapley` a `billing.settle`; příklad se zápornou platbou hlídá test
-`test_a_member_kept_short_by_the_keys_is_paid_the_difference` v `tests/test_billing.py`.
+`test_a_member_kept_short_by_the_keys_is_paid_the_difference` a příklad se dvěma výrobnami
+test `test_two_producers_that_each_cover_everybody_get_a_third` v `tests/test_billing.py`.
 
 ## Jak článek upravit
 
