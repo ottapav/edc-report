@@ -30,8 +30,8 @@
   <ul>
     <li><strong>Problém:</strong> EDC rozdělí kilowatthodiny, ne peníze. Cenu sdílené elektřiny si členové sjednají ve smlouvě, obvykle jako pevnou cenu za kWh. Ta ale nerozlišuje, zda byla výroba vzácná, nebo jí bylo nazbyt.</li>
     <li><strong>Co se dělí:</strong> úspora skupiny. Člen nekoupí kilowatthodinu od prodejce a výrobce ji neprodá za výkupní cenu. Rozdíl obou cen je společná úspora.</li>
-    <li><strong>Řešení:</strong> <strong>Shapleyho hodnota</strong> dá každému jeho průměrný přínos skupině. Je to jediné pravidlo, které splňuje čtyři jednoduché požadavky na spravedlnost.</li>
-    <li><strong>Výsledek:</strong> když je výroby dost pro všechny, dělí se úspora napůl. Když je vzácná, dostane výrobce víc. Klíče přitom rozhodují jen o kilowatthodinách, o penězích už ne.</li>
+    <li><strong>Řešení:</strong> <strong>Shapleyho hodnota</strong> dá každému členovi i každé výrobně podíl podle průměrného přínosu skupině. Je to jediné pravidlo, které splňuje čtyři jednoduché požadavky na spravedlnost.</li>
+    <li><strong>Výsledek:</strong> když jediná výrobna stačí všem, dělí se úspora napůl. Když je výroba vzácná, dostane výrobce víc. Klíče přitom rozhodují jen o kilowatthodinách, o penězích už ne.</li>
     <li><strong>Vyzkoušení:</strong> vyúčtování podle přínosu spočítá volně dostupná webová aplikace edc-report přímo z reportu sdílení, přesně a za celé období (odkaz je na konci článku).</li>
   </ul>
 </aside>
@@ -60,14 +60,14 @@
 
 <h2>Shapleyho hodnota: co kdo skupině přinese</h2>
 <p>Odpověď nabízí teorie her. Americký matematik Lloyd Shapley v roce 1953 navrhl, jak rozdělit zisk, který vytvoří skupina společně [3]. Myšlenka je jednoduchá. Představme si, že hráči vstupují do skupiny jeden po druhém. Každý přinese to, o kolik se úspora skupiny jeho příchodem zvýší. Přínos ale závisí na pořadí, a <span class="term">Shapleyho hodnota</span> je proto průměrný přínos přes všechna možná pořadí. Shapley později dostal spolu s Alvinem Rothem Nobelovu cenu za ekonomii (2012), ovšem za jinou práci: za teorii stabilních alokací a praxi návrhu trhů [4].</p>
-<p>Hráči jsou v našem případě výrobce a členové skupiny. Hrají vždy o úsporu jedné čtvrthodiny.</p>
+<p>Hráči jsou v našem případě členové skupiny a výrobci. Každá výrobna je samostatný hráč. Hrají vždy o úsporu jedné čtvrthodiny. Příklady mají pro přehlednost jedinou výrobnu, s více výrobnami se ale počítá úplně stejně (viz část Více výroben).</p>
 
 <h3>Dva hráči: napůl</h3>
 <p>Začněme výrobcem a jediným členem, Danou. Výrobce sám nic neušetří, přetoky jen prodá. Dana sama také nic neušetří. Úspora vzniká jen společně. Přijde-li první výrobce, přínos má Dana. Přijde-li první Dana, přínos má výrobce. V průměru tedy dostane každý polovinu. Cena sdílené kilowatthodiny leží přesně uprostřed, v příkladu na 2,50 Kč/kWh.</p>
 
 <h3>Dost výroby pro všechny: pořád napůl</h3>
 <p>Přidejme Emila. Výrobna v jedné čtvrthodině dodá 10 kWh, Dana potřebuje 4 kWh a Emil 5 kWh. Výroby je dost pro oba. Dana přinese 4 kWh × 3 Kč = 12 Kč, pokud už je výrobce ve skupině, jinak nic. V polovině všech pořadí přijde výrobce dřív než Dana a jen tehdy Dana něco přinese. Dana proto dostane polovinu svých 12 Kč, tedy 6 Kč. Emil stejnou úvahou dostane 7,50 Kč a výrobce zbytek, 13,50 Kč.</p>
-<p>Úspora z každé sdílené kilowatthodiny se tedy opět dělí napůl. Platí to obecně: když výroba stačí všem, dostane výrobce i každý člen polovinu úspory ze své elektřiny.</p>
+<p>Úspora z každé sdílené kilowatthodiny se tedy opět dělí napůl. Platí to vždy, když vyrábí jediná výrobna a její výroba stačí všem: výrobce i každý člen dostanou polovinu úspory ze své elektřiny.</p>
 
 <h3>Málo výroby: výrobce dostane víc</h3>
 <p>Stejná trojice v jiné čtvrthodině. Výrobna dodá jen 6 kWh, ale Dana a Emil chtějí dohromady 9 kWh. O výrobu teď soupeří a přínos opravdu závisí na pořadí. Přijde-li Dana hned po výrobci, přinese 4 kWh, tedy 12 Kč. Přijde-li až po Emilovi, zbude na ni jen 1 kWh, tedy 3 Kč. Všech šest pořadí ukazuje tabulka 1.</p>
@@ -90,9 +90,9 @@
 <p>Platí to obecně. Výrobce s jednou výrobnou dostane vždy aspoň polovinu úspory, přesně polovinu tehdy, když je výroby dost pro všechny. Čím je výroba vzácnější, tím víc. Je to podobné jako na trhu, kde má vyšší cenu to, čeho je málo. Shapleyho hodnota k tomu ale nepotřebuje vyjednávání ani nabídky. Stačí naměřená data.</p>
 
 <h2>Proč je to spravedlivé</h2>
-<p>Slovo spravedlivý je ošidné, každý si pod ním představí něco jiného. Shapley proto nezačal vzorcem, ale požadavky, které by mělo splňovat každé rozumné dělení. Vystačil se čtyřmi:</p>
+<p>Slovo „spravedlivý“ je ošidné, každý si pod ním představí něco jiného. Shapley proto nezačal vzorcem, ale požadavky, které by mělo splňovat každé rozumné dělení. Vystačil se čtyřmi:</p>
 <ol class="plain">
-  <li><strong>Rozdělí se celá úspora.</strong> Nic nezbude a nic nechybí. Výrobce dostane přesně tolik, kolik členové zaplatí.</li>
+  <li><strong>Rozdělí se celá úspora.</strong> Nic nezbude a nic nechybí. Výrobci dostanou dohromady přesně tolik, kolik členové zaplatí.</li>
   <li><strong>Stejný přínos, stejný podíl.</strong> Dva členové, kteří skupině přinášejí totéž, dostanou totéž. Nezáleží na jménu ani na tom, kdo se do skupiny přihlásil dřív.</li>
   <li><strong>Kdo nic nepřináší, nic nedostane.</strong> Člen, který v době výroby nic nespotřebuje, z úspory nedostane nic. Stejně dopadne člen, jehož cena od prodejce není vyšší než výkupní cena, protože sdílení s ním nic neušetří.</li>
   <li><strong>Čtvrthodiny se sčítají.</strong> Podíl za měsíc nebo rok je součtem podílů za jednotlivé čtvrthodiny. Každou čtvrthodinu lze posoudit zvlášť a výsledky jen sečíst.</li>
@@ -124,13 +124,13 @@
   </tbody>
 </table>
 </div>
-<p class="tcap">Tabulka 2: Vyúčtování příkladu pro dvoje klíče. Cena je u členů platba výrobci za kWh, u výrobce průměrný příjem za kWh. Při úplném sdílení se podíly na úspoře se změnou klíčů nemění.</p>
-<p>Tabulka 2 ukazuje navíc totéž vyúčtování pro klíče po třetinách. Každý teď dostane 4 kWh, ale podíly na úspoře zůstanou stejné. Dokud se rozdělí všechna výroba, ušetří každý člen přesně svůj podíl, ať jsou klíče jakékoli. Klíče mění jen to, kolik kilowatthodin člen dostane a kolik za ně zaplatí. Kdo dostane víc kilowatthodin, zaplatí za každou víc: jeho podíl na úspoře se rozpočítá na víc kilowatthodin.</p>
+<p class="tcap">Tabulka 2: Vyúčtování příkladu pro dvoje klíče. Cena je u členů platba výrobci za kWh, u výrobce průměrný příjem za kWh. Rozdělí-li se všechna výroba, podíly na úspoře na klíčích nezávisí.</p>
+<p>Tabulka 2 ukazuje navíc totéž vyúčtování pro klíče po třetinách. Každý teď dostane 4 kWh, ale podíly na úspoře zůstanou stejné. Pokud se rozdělí všechna výroba, ušetří každý člen přesně svůj podíl, ať jsou klíče jakékoli. Klíče mění jen to, kolik kilowatthodin člen dostane a kolik za ně zaplatí. Kdo dostane víc kilowatthodin, zaplatí za každou víc: jeho podíl na úspoře se rozpočítá na víc kilowatthodin.</p>
 <p>Klíče tak přestanou být sporem o peníze. Skupina je může nastavit tak, aby se nasdílelo co nejvíc, třeba podle průběhu spotřeby. Vydělají na tom všichni, protože roste úspora, kterou si dělí.</p>
-<p>Podle tohoto postupu počítá vyúčtování aplikace edc-report [9], kterou jsme pro rozbor reportů sdílení z EDC vytvořili. Na skutečné skupině ji vyzkoušíme na konci článku, teď vysvětlíme, jak z reportu určí skutečnou úsporu.</p>
+<p>Podle tohoto postupu počítá vyúčtování aplikace edc-report [9], kterou jsme pro rozbor reportů sdílení z EDC vytvořili. Na skutečné skupině ji vyzkoušíme na konci článku. Nejdřív vysvětlíme, jak z reportu určí skutečnou úsporu.</p>
 
 <h3>Proč podíly nezávisejí na klíčích</h3>
-<p>Shapleyho hodnota potřebuje vědět, kolik by ušetřila každá možná podskupina. Pro podskupiny ale žádné klíče sjednané nejsou. Vyúčtování proto počítá úsporu podskupiny při nejlepším možném sdílení: výroba jde nejdřív k členům s nejvyšší cenou od prodejce. Díky tomu poměr podílů nezávisí na klíčích a nikdo si nepolepší jen tím, že si vyjedná větší klíč. Klíče ovlivní jen to, kolik se celkem nasdílí, jak ukazuje další část.</p>
+<p>Shapleyho hodnota potřebuje vědět, kolik by ušetřila každá možná podskupina. Pro podskupiny ale žádné klíče sjednané nejsou. Vyúčtování proto počítá úsporu podskupiny při nejlepším možném sdílení: výroba všech výroben v podskupině se sečte a nejlevnější výroba jde nejdřív k členům s nejvyšší cenou od prodejce. Díky tomu poměr podílů nezávisí na klíčích a nikdo si nepolepší jen tím, že si vyjedná větší klíč. Klíče ovlivní jen to, kolik se celkem nasdílí, jak ukazuje další část.</p>
 
 <h3>Přepočet na skutečnou úsporu</h3>
 <p>Skutečné sdílení, jak ho zachytí report z portálu EDC, bývá horší než nejlepší možné. Klíče nejsou dokonalé a dnešní výpočet nedělí do konce. Aplikace proto z reportu spočítá skutečnou úsporu v každé čtvrthodině zvlášť a podíly všech v ní zmenší ve stejném poměru. Ztrátu oproti nejlepšímu sdílení tak nesou poměrně ti, kdo se na sdílení v té čtvrthodině podíleli. Ve čtvrthodině, kdy se rozdělilo vše, co šlo, se podíly nezmenší vůbec. Poměr podílů tedy zůstává, klíče mění jen jejich celkovou výši.</p>
@@ -144,7 +144,10 @@
 <h2>Od příkladu k celé skupině</h2>
 <p>Skutečné vyúčtování se počítá stejně jako příklady, jen pro každou čtvrthodinu celého období zvlášť, a výsledky se sečtou. Ke každému členovi se zadá cena od prodejce a ke každé výrobně výkupní cena.</p>
 <p>Mají-li členové různé ceny od prodejců, přináší sdílená kilowatthodina víc tam, kde nahradí dražší elektřinu. Člen s drahým prodejcem proto při nedostatku výroby přispívá víc a dostane větší podíl. Člen, jehož cena není vyšší než výkupní cena, nedostane nic (viz třetí požadavek).</p>
-<p>Více výroben se počítá jako bazén z minulého článku: výroba všech výroben se sečte, jako by šlo o jednu velkou, a kterákoli výrobna tak může dodat kterémukoli členovi. Každá výrobna má vlastní výkupní cenu a nejlevnější výroba jde k nejdražší spotřebě. Podíl každého výrobce se počítá stejně jako podíl člena. Je-li výroben hodně a spotřeby málo, role se obrátí. Vzácní jsou pak členové a jejich podíl roste.</p>
+<h3>Více výroben</h3>
+<p>Má-li skupina víc výroben, počítá se vyúčtování stejně jako v příkladech. Každá výrobna je samostatný hráč a její podíl je, stejně jako u člena, průměrný přínos přes všechna pořadí. Úsporu podskupiny určí výroba všech jejích výroben, sečtená jako bazén z minulého článku [1]: kterákoli výrobna může dodat kterémukoli členovi. Každá výrobna má vlastní výkupní cenu a nejlevnější výroba jde k nejdražší spotřebě.</p>
+<p>Výrobny si ale navzájem konkurují. Dejme Daně a Emilovi, kteří potřebují 4 a 5 kWh, dvě výrobny po 10 kWh. Každá z nich by stačila oběma. Dana přinese svých 12 Kč, kdykoli před ní přijde aspoň jedna výrobna. To se stane ve dvou třetinách pořadí, a Dana proto dostane 8 Kč. Emil dostane 10 Kč a každá výrobna 4,50 Kč. Výrobny tak dohromady dostanou jen třetinu úspory, ne polovinu jako jediná výrobna se stejnou výrobou. Je to opak situace z tabulky 1: vzácní jsou teď členové a jejich podíl roste. Dana i Emil podle rovnice (2) zaplatí 2 Kč/kWh.</p>
+<p>Platby členů jdou do společného bazénu. Každá výrobna z něj dostane výkupní hodnotu elektřiny, kterou podle reportu dodala, a k ní svůj podíl na úspoře. Pravidlo napůl i to, že výrobce dostane aspoň polovinu, proto platí jen tehdy, když vyrábí jediná výrobna. Všechno ostatní platí pro libovolný počet výroben: čtyři požadavky na spravedlnost, nezávislost podílů na klíčích, přepočet na skutečnou úsporu i záporná platba. Aplikace počítá skupiny s více výrobnami stejně přesně (tabulka 3).</p>
 
 <h2>Vyúčtování skutečné skupiny</h2>
 <p>Podívejme se na skupinu z minulého článku [1]. Má fotovoltaiku 11,44 kWp s baterií 11,6 kWh a pět odběrných míst s klíči 50 % a čtyřikrát 10 %. Za rok od září 2025 do září 2026 se členům nasdílelo 2 235 kWh. Vyúčtování jsme spočítali se stejnými cenami jako v příkladech: 4 Kč/kWh od prodejce pro všechny členy a výkupní cena 1 Kč/kWh.</p>
@@ -171,7 +174,7 @@
 <ul class="plain">
   <li><strong>Ceny.</strong> Aplikace počítá s jednou cenou od prodejce pro každého člena a jednou výkupní cenou pro každou výrobnu za celé období. Výsledek je tak přesný, jak dobře zadané ceny odpovídají skutečnosti.</li>
   <li><strong>Jiná pojetí spravedlnosti.</strong> Shapleyho hodnota není jediné možné dělení. Při velkém nedostatku výroby by si výrobce mohl vybrat jen jednoho člena a sjednat si s ním víc. Shapleyho hodnota tuto vyjednávací sílu tlumí: je to dohoda o spravedlivém dělení, ne tržní cena. Stejně jako u klíčů je volba pravidla věcí dohody členů.</li>
-  <li><strong>Právní rámec.</strong> Podle Energetického regulačního úřadu nemusí být sdílení za úplatu podnikáním, pokud peníze slouží jako příspěvek na pokrytí nákladů výroby [10]. Výkupní cena v našich příkladech přitom není náklad výroby plus marže, ale příjem, o který výrobce sdílením přijde. K ní dostane svůj podíl na úspoře. Cena podle přínosu proto může být vyšší než náklady výroby: výrobce v našich příkladech dostává v průměru 2,50 až 2,75 Kč/kWh. Výrobce bez licence by měl celkový příjem za kilowatthodinu udržet na nákladech výroby, jinak může jít o podnikání, které vyžaduje licenci ERÚ na výrobu elektřiny. Aplikace to umí hlídat: zadáte náklady výroby, příjem výrobce se jimi omezí a přebytek se vrátí členům tak, aby kvůli tomu nikdo neplatil méně než nic. Před sjednáním ceny je dobré právní stránku ověřit.</li>
+  <li><strong>Právní rámec.</strong> Podle Energetického regulačního úřadu nemusí být sdílení za úplatu podnikáním, pokud peníze slouží jako příspěvek na pokrytí nákladů výroby [10]. Výkupní cena v našich příkladech přitom není náklad výroby plus marže, ale příjem, o který výrobce sdílením přijde. K ní dostane svůj podíl na úspoře. Cena podle přínosu proto může být vyšší než náklady výroby: výrobci v našich příkladech dostávají v průměru 2 až 2,75 Kč/kWh. Výrobce bez licence by měl celkový příjem za kilowatthodinu udržet na nákladech výroby, jinak může jít o podnikání, které vyžaduje licenci ERÚ na výrobu elektřiny. Aplikace to umí hlídat: zadáte náklady výroby, příjem výrobce se jimi omezí a přebytek se vrátí členům tak, aby kvůli tomu nikdo neplatil méně než nic. Před sjednáním ceny je dobré právní stránku ověřit.</li>
 </ul>
 <p>Minulý článek ukázal, jak rozdělit kilowatthodiny do poslední. Tento ukazuje, jak spravedlivě rozdělit peníze. Obě části fungují samostatně: vyúčtování podle přínosu lze použít s jakýmkoli výpočtem EDC. S přesnou statickou metodou se ale nasdílí víc, a je tedy víc co dělit. Klíče pak mohou sloužit jen tomu, aby se nasdílelo co nejvíc, a o penězích rozhodne vyúčtování podle přínosu.</p>
 

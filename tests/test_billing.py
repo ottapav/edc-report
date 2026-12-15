@@ -384,6 +384,18 @@ def test_a_member_kept_short_by_the_keys_is_paid_the_difference():
     assert "výrobci" in views.negative_payment_note(bill.payment, 2, "cs")[0].children
 
 
+def test_two_producers_that_each_cover_everybody_get_a_third():
+    """The article's example with several producers: two producers of 10 kWh, each enough
+    for Dana (4 kWh) and Emil (5 kWh). The producers compete, so the members get two
+    thirds of their savings (8 and 10 Kč, 2 Kč/kWh) and each producer 4.50 Kč."""
+    res = B.compute_shapley(np.array([[1000, 1000]]), np.array([[400, 500]]), [4, 4], [1, 1])
+    assert list(res.consumers) == pytest.approx([8.0, 10.0])
+    assert list(res.producers) == pytest.approx([4.5, 4.5])
+    bill = B.settle(res, [4.0, 5.0], [4.5, 4.5])
+    assert list(bill.unit_price) == pytest.approx([2.0, 2.0])
+    assert float(bill.producer_income.sum()) == pytest.approx(18.0, abs=0.005)
+
+
 def test_one_price_for_everybody_moves_out_of_the_table(entry_key):
     """The same prices for all: no price column, a line above the table says them; as
     soon as one member's price differs, the column is back."""
